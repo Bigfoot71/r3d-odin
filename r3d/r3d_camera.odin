@@ -24,6 +24,36 @@ when ODIN_OS == .Windows {
 }
 
 /**
+ * @brief Bitfield type used to specify rendering layers.
+ *
+ * This type is used by cameras and renderable objects to control visibility.
+ * A renderable object is visible to a camera when at least one bit is shared
+ * between the object's layer mask and the camera's layer mask.
+ *
+ * For convenience, 16 predefined layers are provided here, but the underlying
+ * type supports up to 32 layers.
+ */
+Layer :: distinct u32
+
+LAYER_01 :: Layer(1 << 0)
+LAYER_02 :: Layer(1 << 1)
+LAYER_03 :: Layer(1 << 2)
+LAYER_04 :: Layer(1 << 3)
+LAYER_05 :: Layer(1 << 4)
+LAYER_06 :: Layer(1 << 5)
+LAYER_07 :: Layer(1 << 6)
+LAYER_08 :: Layer(1 << 7)
+LAYER_09 :: Layer(1 << 8)
+LAYER_10 :: Layer(1 << 9)
+LAYER_11 :: Layer(1 << 10)
+LAYER_12 :: Layer(1 << 11)
+LAYER_13 :: Layer(1 << 12)
+LAYER_14 :: Layer(1 << 13)
+LAYER_15 :: Layer(1 << 14)
+LAYER_16 :: Layer(1 << 15)
+LAYER_ALL :: Layer(0xFFFFFFFF)
+
+/**
  * @brief Projection mode used by an R3D camera.
  */
 Projection :: enum u32 {
@@ -46,6 +76,19 @@ Camera :: struct {
     farPlane:   f64,        ///< Distance to the far clipping plane.
     cullMask:   Layer,      ///< Camera visibility layer mask.
     projection: Projection, ///< Camera projection mode.
+}
+
+/**
+ * @brief Default camera: perspective, 60 degrees, at the origin looking down -Z.
+ */
+CAMERA_BASE :: Camera {
+    position   = {0, 0, 0},
+    rotation   = quaternion(x=0, y=0, z=0, w=1),
+    fovy       = 60.0,
+    nearPlane  = 0.05,
+    farPlane   = 4000.0,
+    cullMask   = LAYER_ALL,
+    projection = .PERSPECTIVE,
 }
 
 @(default_calling_convention="c", link_prefix="R3D_")
@@ -102,22 +145,22 @@ foreign lib {
     /**
      * @brief Returns the camera projection matrix.
      */
-    GetCameraProj :: proc(camera: Camera, aspect: f64) -> rl.Matrix ---
+    GetCameraProjection :: proc(camera: Camera, aspect: f64) -> rl.Matrix ---
 
     /**
      * @brief Returns the combined view-projection matrix.
      */
-    GetCameraViewProj :: proc(camera: Camera, aspect: f64) -> rl.Matrix ---
+    GetCameraViewProjection :: proc(camera: Camera, aspect: f64) -> rl.Matrix ---
 
     /**
      * @brief Moves the camera in world space.
      */
-    MoveCamera :: proc(camera: ^Camera, delta: rl.Vector3) ---
+    CameraMove :: proc(camera: ^Camera, delta: rl.Vector3) ---
 
     /**
      * @brief Moves the camera in local space.
      */
-    MoveCameraLocal :: proc(camera: ^Camera, delta: rl.Vector3) ---
+    CameraMoveLocal :: proc(camera: ^Camera, delta: rl.Vector3) ---
 
     /**
      * @brief Rotates the camera using a quaternion.

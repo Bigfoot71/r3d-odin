@@ -90,7 +90,7 @@ PROCEDURAL_SKY_BASE :: ProceduralSky {
     groundEnergy = 1.0,
     sunDirection = {-1.0, -1.0, -1.0},
     sunColor = {255, 255, 255, 255},
-    sunSize = 1.5 * rl.DEG2RAD,
+    sunSize = 1.0 * rl.DEG2RAD,
     sunCurve = 0.15,
     sunEnergy = 1.0,
 }

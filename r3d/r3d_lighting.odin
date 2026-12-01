@@ -59,8 +59,8 @@ ShadowMap :: struct {
     handle:    u32,       ///< Internal shadow map handle (don't touch)
     softness:  f32,       ///< Softness factor for penumbra
     opacity:   f32,       ///< Shadow opacity factor
-    depthBias: f32,       ///< Constant depth bias
-    slopeBias: f32,       ///< Slope-scaled depth bias
+    depthBias: f32,       ///< Constant depth bias, in world units for spot and omni lights
+    slopeBias: f32,       ///< Slope-scaled depth bias, in world units for spot and omni lights
     cullMask:  Layer,     ///< Layers considered when culling shadow casters for this map
     type:      LightType, ///< Light type this shadow map was allocated for
 }

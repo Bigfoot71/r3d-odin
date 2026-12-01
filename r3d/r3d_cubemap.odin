@@ -45,7 +45,6 @@ CubemapLayout :: enum u32 {
  */
 Cubemap :: struct {
     texture: u32,
-    fbo:     u32,
     size:    i32,
 }
 

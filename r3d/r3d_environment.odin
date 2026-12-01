@@ -167,9 +167,9 @@ EnvFog :: struct {
 /**
  * @brief Volumetric fog effect settings.
  */
-VolumetricFog :: struct {
+EnvVolumetricFog :: struct {
     scatteringDensity: f32,   ///< Light scattering thickness; higher = more visible light rays (default: 0.01)
-    absortionDensity:  f32,   ///< Light absorption thickness; higher = darker scene (default: 0.03)
+    absorptionDensity: f32,   ///< Light absorption thickness; higher = darker scene (default: 0.03)
     scatteringColor:   rl.Color, ///< Tint color of scattered light rays (default: WHITE)
     anisotropy:        f32,   ///< Scattering direction: 0 = uniform, >0 = forward (haze), <0 = backward (default: 0.5)
     emissionColor:     rl.Color, ///< rl.Color emitted by the fog regardless of lighting (default: WHITE)
@@ -215,10 +215,7 @@ EnvBloom :: struct {
  * faster toward bright scenes than toward dark scenes,
  * as dark adaptation is slower.
  *
- * @warning Current implementation keeps a single temporal history. Enabling
- * auto exposure for multiple scene passes in the same frame, or across
- * different scenes, may produce incorrect adaptation. For now, use it only on
- * one continuous begin/end scene render path.
+ * @note The adaptation history is kept per viewport, render a viewport using auto exposure at most once per frame.
  */
 EnvAutoExposure :: struct {
     minEV:                f32,  ///< Minimum measured luminance in EV stops, relative to middle gray (default: -1.0)
@@ -241,11 +238,11 @@ EnvTonemap :: struct {
 }
 
 /**
- * @brief rl.Color grading adjustments.
+ * @brief Color grading adjustments.
  *
  * Final color correction applied after all other effects.
  */
-EnvColor :: struct {
+EnvColorGrading :: struct {
     brightness: f32, ///< Overall brightness multiplier (default: 1.0)
     contrast:   f32, ///< Contrast between dark and bright areas (default: 1.0)
     saturation: f32, ///< rl.Color intensity (default: 1.0)
@@ -265,139 +262,253 @@ Environment :: struct {
     ssgi:          EnvSSGI,         ///< Screen space global illumination
     ssr:           EnvSSR,          ///< Screen space reflections
     fog:           EnvFog,          ///< Atmospheric fog
-    volumetricFog: VolumetricFog,   ///< Volumetric fog
+    volumetricFog: EnvVolumetricFog, ///< Volumetric fog
     dof:           EnvDoF,          ///< Depth of field focus effect
     bloom:         EnvBloom,        ///< Bloom glow effect
     autoExposure:  EnvAutoExposure, ///< Auto exposure effect
     tonemap:       EnvTonemap,      ///< HDR tone mapping
-    color:         EnvColor,        ///< rl.Color grading adjustments
+    colorGrading:  EnvColorGrading, ///< Color grading adjustments
 }
 
 @(default_calling_convention="c", link_prefix="R3D_")
 foreign lib {
     /**
-     * @brief Retrieves a pointer to the current environment configuration.
+     * @brief Returns the environment of a viewport, for direct read/write access.
      *
-     * Provides direct read/write access to environment settings.
-     * Modifications take effect immediately.
+     * Changes apply to the next renders of this viewport.
      *
-     * @return Pointer to the active R3D_Environment structure
+     * @param viewport Viewport to access, nil for the default one.
      */
-    GetEnvironment :: proc() -> ^Environment ---
+    GetEnvironment :: proc(viewport: ^Viewport) -> ^Environment ---
 
     /**
-     * @brief Replaces the entire environment configuration.
+     * @brief Replaces the whole environment of a viewport.
      *
-     * Copies all settings from the provided structure to the active environment.
-     * Useful for switching between presets or restoring saved states.
-     *
-     * @param env Pointer to the R3D_Environment structure to copy from
+     * @param viewport Viewport to configure, nil for the default one.
+     * @param env Environment to copy, ignored if nil.
      */
-    SetEnvironment :: proc(env: ^Environment) ---
+    SetEnvironment :: proc(viewport: ^Viewport, env: ^Environment) ---
+
+    /** @brief Returns the background and skybox settings of a viewport (nil for the default one). */
+    GetBackground :: proc(viewport: ^Viewport) -> EnvBackground ---
+
+    /** @brief Sets the background and skybox settings of a viewport (nil for the default one). */
+    SetBackground :: proc(viewport: ^Viewport, background: EnvBackground) ---
+
+    /** @brief Returns the ambient lighting settings of a viewport (nil for the default one). */
+    GetAmbient :: proc(viewport: ^Viewport) -> EnvAmbient ---
+
+    /** @brief Sets the ambient lighting settings of a viewport (nil for the default one). */
+    SetAmbient :: proc(viewport: ^Viewport, ambient: EnvAmbient) ---
+
+    /** @brief Returns the screen space ambient occlusion settings of a viewport (nil for the default one). */
+    GetSSAO :: proc(viewport: ^Viewport) -> EnvSSAO ---
+
+    /** @brief Sets the screen space ambient occlusion settings of a viewport (nil for the default one). */
+    SetSSAO :: proc(viewport: ^Viewport, ssao: EnvSSAO) ---
+
+    /** @brief Returns the screen space indirect lighting settings of a viewport (nil for the default one). */
+    GetSSIL :: proc(viewport: ^Viewport) -> EnvSSIL ---
+
+    /** @brief Sets the screen space indirect lighting settings of a viewport (nil for the default one). */
+    SetSSIL :: proc(viewport: ^Viewport, ssil: EnvSSIL) ---
+
+    /** @brief Returns the screen space global illumination settings of a viewport (nil for the default one). */
+    GetSSGI :: proc(viewport: ^Viewport) -> EnvSSGI ---
+
+    /** @brief Sets the screen space global illumination settings of a viewport (nil for the default one). */
+    SetSSGI :: proc(viewport: ^Viewport, ssgi: EnvSSGI) ---
+
+    /** @brief Returns the screen space reflections settings of a viewport (nil for the default one). */
+    GetSSR :: proc(viewport: ^Viewport) -> EnvSSR ---
+
+    /** @brief Sets the screen space reflections settings of a viewport (nil for the default one). */
+    SetSSR :: proc(viewport: ^Viewport, ssr: EnvSSR) ---
+
+    /** @brief Returns the fog settings of a viewport (nil for the default one). */
+    GetFog :: proc(viewport: ^Viewport) -> EnvFog ---
+
+    /** @brief Sets the fog settings of a viewport (nil for the default one). */
+    SetFog :: proc(viewport: ^Viewport, fog: EnvFog) ---
+
+    /** @brief Returns the volumetric fog settings of a viewport (nil for the default one). */
+    GetVolumetricFog :: proc(viewport: ^Viewport) -> EnvVolumetricFog ---
+
+    /** @brief Sets the volumetric fog settings of a viewport (nil for the default one). */
+    SetVolumetricFog :: proc(viewport: ^Viewport, volumetricFog: EnvVolumetricFog) ---
+
+    /** @brief Returns the depth of field settings of a viewport (nil for the default one). */
+    GetDoF :: proc(viewport: ^Viewport) -> EnvDoF ---
+
+    /** @brief Sets the depth of field settings of a viewport (nil for the default one). */
+    SetDoF :: proc(viewport: ^Viewport, dof: EnvDoF) ---
+
+    /** @brief Returns the bloom settings of a viewport (nil for the default one). */
+    GetBloom :: proc(viewport: ^Viewport) -> EnvBloom ---
+
+    /** @brief Sets the bloom settings of a viewport (nil for the default one). */
+    SetBloom :: proc(viewport: ^Viewport, bloom: EnvBloom) ---
+
+    /** @brief Returns the auto exposure settings of a viewport (nil for the default one). */
+    GetAutoExposure :: proc(viewport: ^Viewport) -> EnvAutoExposure ---
+
+    /** @brief Sets the auto exposure settings of a viewport (nil for the default one). */
+    SetAutoExposure :: proc(viewport: ^Viewport, autoExposure: EnvAutoExposure) ---
+
+    /** @brief Returns the tone mapping settings of a viewport (nil for the default one). */
+    GetTonemap :: proc(viewport: ^Viewport) -> EnvTonemap ---
+
+    /** @brief Sets the tone mapping settings of a viewport (nil for the default one). */
+    SetTonemap :: proc(viewport: ^Viewport, tonemap: EnvTonemap) ---
+
+    /** @brief Returns the color grading settings of a viewport (nil for the default one). */
+    GetColorGrading :: proc(viewport: ^Viewport) -> EnvColorGrading ---
+
+    /** @brief Sets the color grading settings of a viewport (nil for the default one). */
+    SetColorGrading :: proc(viewport: ^Viewport, colorGrading: EnvColorGrading) ---
+}
+
+/** @brief Default background: gray color, no sky. */
+ENV_BACKGROUND_BASE :: EnvBackground {
+    color    = rl.GRAY,
+    energy   = 1.0,
+    skyBlur  = 0.0,
+    sky      = {},
+    rotation = quaternion(x=0.0, y=0.0, z=0.0, w=1.0),
+}
+
+/** @brief Default ambient light: black, no ambient map. */
+ENV_AMBIENT_BASE :: EnvAmbient {
+    color  = rl.BLACK,
+    energy = 1.0,
+    _map   = {},
+}
+
+/** @brief Default SSAO settings, disabled. */
+ENV_SSAO_BASE :: EnvSSAO {
+    sampleCount = 16,
+    intensity   = 1.0,
+    power       = 1.0,
+    radius      = 1.0,
+    bias        = 0.03,
+    enabled     = false,
+}
+
+/** @brief Default SSIL settings, disabled. */
+ENV_SSIL_BASE :: EnvSSIL {
+    sampleCount = 16,
+    giIntensity = 1.0,
+    aoIntensity = 1.0,
+    aoPower     = 1.0,
+    radius      = 4.0,
+    bias        = 0.03,
+    enabled     = false,
+}
+
+/** @brief Default SSGI settings, disabled. */
+ENV_SSGI_BASE :: EnvSSGI {
+    sliceCount      = 4,
+    edgeFade        = 0.1,
+    distanceFalloff = 1.0,
+    normalRejection = 0.0,
+    intensity       = 1.0,
+    denoiseSteps    = 4,
+    enabled         = false,
+}
+
+/** @brief Default SSR settings, disabled. */
+ENV_SSR_BASE :: EnvSSR {
+    maxIterations = 64,
+    thickness     = 0.5,
+    edgeFade      = 0.25,
+    enabled       = false,
+}
+
+/** @brief Default fog settings, disabled. */
+ENV_FOG_BASE :: EnvFog {
+    mode      = .DISABLED,
+    color     = rl.WHITE,
+    start     = 1.0,
+    end       = 50.0,
+    density   = 0.05,
+    skyAffect = 0.5,
+}
+
+/** @brief Default volumetric fog settings, disabled. */
+ENV_VOLUMETRIC_FOG_BASE :: EnvVolumetricFog {
+    scatteringDensity = 0.01,
+    absorptionDensity = 0.03,
+    scatteringColor   = rl.WHITE,
+    anisotropy        = 0.5,
+    emissionColor     = rl.WHITE,
+    emissionEnergy    = 0.0,
+    skyAffect         = 0.5,
+    length            = 50.0,
+    stepSize          = 1.0,
+    enabled           = false,
+}
+
+/** @brief Default depth of field settings, disabled. */
+ENV_DOF_BASE :: EnvDoF {
+    mode        = .DISABLED,
+    focusPoint  = 10.0,
+    focusScale  = 1.0,
+    nearScale   = 1.0,
+    maxBlurSize = 20.0,
+}
+
+/** @brief Default bloom settings, disabled. */
+ENV_BLOOM_BASE :: EnvBloom {
+    mode          = .DISABLED,
+    levels        = 0.5,
+    intensity     = 0.05,
+    threshold     = 0.0,
+    softThreshold = 0.5,
+    filterRadius  = 1.0,
+}
+
+/** @brief Default auto exposure settings, disabled. */
+ENV_AUTO_EXPOSURE_BASE :: EnvAutoExposure {
+    minEV                = -1.0,
+    maxEV                = 1.0,
+    exposureCompensation = 0.0,
+    adaptationToBright   = 0.5,
+    adaptationToDark     = 1.0,
+    enabled              = false,
+}
+
+/** @brief Default tone mapping: linear, exposure 1. */
+ENV_TONEMAP_BASE :: EnvTonemap {
+    mode     = .LINEAR,
+    exposure = 1.0,
+    white    = 1.0,
+}
+
+/** @brief Default color grading: neutral. */
+ENV_COLOR_GRADING_BASE :: EnvColorGrading {
+    brightness = 1.0,
+    contrast   = 1.0,
+    saturation = 1.0,
 }
 
 /**
  * @brief Default environment configuration.
  *
- * Initializes an R3D_Environment structure with sensible default values for all
- * rendering parameters. Use this as a starting point for custom configurations.
+ * Every effect at its default value, used by new viewports.
+ * Use this as a starting point for custom configurations.
  */
 ENVIRONMENT_BASE :: Environment {
-    background = {
-        color    = rl.GRAY,
-        energy   = 1.0,
-        skyBlur  = 0.0,
-        sky      = {},
-        rotation = quaternion(x=0.0, y=0.0, z=0.0, w=1.0),
-    },
-    ambient = {
-        color  = rl.BLACK,
-        energy = 1.0,
-        _map   = {},
-    },
-    ssao = {
-        sampleCount = 16,
-        intensity   = 1.0,
-        power       = 1.0,
-        radius      = 1.0,
-        bias        = 0.03,
-        enabled     = false,
-    },
-    ssil = {
-        sampleCount = 16,
-        giIntensity = 1.0,
-        aoIntensity = 1.0,
-        aoPower     = 1.0,
-        radius      = 4.0,
-        bias        = 0.03,
-        enabled     = false,
-    },
-    ssgi = {
-        sliceCount      = 4,
-        edgeFade        = 0.1,
-        distanceFalloff = 1.0,
-        normalRejection = 0.0,
-        intensity       = 1.0,
-        denoiseSteps    = 4,
-        enabled         = false,
-    },
-    ssr = {
-        maxIterations = 64,
-        thickness     = 0.5,
-        edgeFade      = 0.25,
-        enabled       = false,
-    },
-    fog = {
-        mode      = .DISABLED,
-        color     = rl.WHITE,
-        start     = 1.0,
-        end       = 50.0,
-        density   = 0.05,
-        skyAffect = 0.5,
-    },
-    volumetricFog = {
-        scatteringDensity = 0.01,
-        absortionDensity  = 0.03,
-        scatteringColor   = rl.WHITE,
-        anisotropy        = 0.5,
-        emissionColor     = rl.WHITE,
-        emissionEnergy    = 0.0,
-        skyAffect         = 0.5,
-        length            = 50.0,
-        stepSize          = 1.0,
-        enabled           = false,
-    },
-    dof = {
-        mode        = .DISABLED,
-        focusPoint  = 10.0,
-        focusScale  = 1.0,
-        nearScale   = 1.0,
-        maxBlurSize = 20.0,
-    },
-    bloom = {
-        mode          = .DISABLED,
-        levels        = 0.5,
-        intensity     = 0.05,
-        threshold     = 0.0,
-        softThreshold = 0.5,
-        filterRadius  = 1.0,
-    },
-    autoExposure = {
-        minEV                = -1.0,
-        maxEV                = 1.0,
-        exposureCompensation = 0.0,
-        adaptationToBright   = 0.5,
-        adaptationToDark     = 1.0,
-        enabled              = false,
-    },
-    tonemap = {
-        mode     = .LINEAR,
-        exposure = 1.0,
-        white    = 1.0,
-    },
-    color = {
-        brightness = 1.0,
-        contrast   = 1.0,
-        saturation = 1.0,
-    },
+    background    = ENV_BACKGROUND_BASE,
+    ambient       = ENV_AMBIENT_BASE,
+    ssao          = ENV_SSAO_BASE,
+    ssil          = ENV_SSIL_BASE,
+    ssgi          = ENV_SSGI_BASE,
+    ssr           = ENV_SSR_BASE,
+    fog           = ENV_FOG_BASE,
+    volumetricFog = ENV_VOLUMETRIC_FOG_BASE,
+    dof           = ENV_DOF_BASE,
+    bloom         = ENV_BLOOM_BASE,
+    autoExposure  = ENV_AUTO_EXPOSURE_BASE,
+    tonemap       = ENV_TONEMAP_BASE,
+    colorGrading  = ENV_COLOR_GRADING_BASE,
 }

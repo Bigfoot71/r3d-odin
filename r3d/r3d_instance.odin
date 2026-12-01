@@ -123,15 +123,26 @@ foreign lib {
     UnloadInstanceBuffer :: proc(buffer: InstanceBuffer) ---
 
     /**
-     * @brief Grow the GPU buffers of an instance buffer to a new capacity.
+     * @brief Grow an instance buffer's capacity if needed.
      *
-     * Only expands; if newCapacity <= buffer->capacity the call is a no-op.
-     * All attribute buffers present in buffer->flags are reallocated and
-     * if keepData is true, their existing content is copied to the new
-     * buffers before the old ones are deleted.
+     * No-op if minCapacity <= buffer->capacity. Otherwise calls
+     * R3D_ResizeInstanceBuffer with minCapacity.
+     *
+     * @param buffer      Instance buffer to reserve capacity on (updated in place).
+     * @param minCapacity Minimum capacity in number of instances.
+     * @param keepData    If true, preserves existing instance data.
+     */
+    ReserveInstanceBuffer :: proc(buffer: ^InstanceBuffer, minCapacity: i32, keepData: bool) ---
+
+    /**
+     * @brief Resize the GPU buffers of an instance buffer to an exact capacity.
+     *
+     * Grows or shrinks every enabled attribute buffer to newCapacity. No-op if
+     * newCapacity already equals the current capacity. If keepData is true,
+     * existing content is copied over, truncated if newCapacity is smaller.
      *
      * @param buffer      Instance buffer to resize (updated in place).
-     * @param newCapacity Desired minimum capacity in number of instances.
+     * @param newCapacity Exact new capacity in number of instances.
      * @param keepData    If true, preserves existing instance data.
      */
     ResizeInstanceBuffer :: proc(buffer: ^InstanceBuffer, newCapacity: i32, keepData: bool) ---
@@ -218,6 +229,13 @@ foreign lib {
 
 /**
  * @brief Bitmask defining which instance attributes are present.
+ *
+ * Each bit enables one per-instance attribute stream. Attribute data is stored
+ * in separate GPU buffers, one buffer per enabled attribute.
+ *
+ * The memory format of each enabled attribute is defined by `R3D_InstanceLayout`.
+ * In shaders, these attributes are exposed as floating-point vectors, including
+ * normalized integer formats such as UNORM/SNORM.
  */
 InstanceFlag :: enum u32 {
     POSITION = 0,   ///< rl.Vector3

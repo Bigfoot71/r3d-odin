@@ -30,7 +30,7 @@ main :: proc() {
     defer rl.CloseWindow()
     rl.SetTargetFPS(60)
 
-    r3d.Init(800, 600)
+    r3d.Init()
     defer r3d.Close()
 
     // Create scene objects
@@ -38,16 +38,16 @@ main :: proc() {
     defer r3d.UnloadMesh(mesh)
 
     // Setup lighting
-    light := r3d.CreateDirLight({-1, -1, -1}, rl.RAYWHITE, 1.0)
+    light := r3d.CreateDirLight({-1, -1, -1}, rl.WHITE, 4.0)
 
     // Camera setup
-    camera: rl.Camera3D = {
-        position = {3, 3, 3},
-        target = {0, 0, 0},
-        up = {0, 1, 0},
-        fovy = 60.0,
-        projection = .PERSPECTIVE
-    };
+    camera := rl.Camera3D{
+        position   = {3, 3, 3},
+        target     = {0, 0, 0},
+        up         = {0, 1, 0},
+        fovy       = 60.0,
+        projection = .PERSPECTIVE,
+    }
 
     // Main loop
     for !rl.WindowShouldClose() {
@@ -55,7 +55,7 @@ main :: proc() {
         rl.BeginDrawing()
         r3d.Begin(camera)
         r3d.PushLight(light)
-        r3d.DrawMesh(mesh, r3d.GetDefaultMaterial(), {}, 1.0)
+        r3d.DrawMesh(mesh, r3d.MATERIAL_BASE, {}, 1.0)
         r3d.End()
         rl.EndDrawing()
     }

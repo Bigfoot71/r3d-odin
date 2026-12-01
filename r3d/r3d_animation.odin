@@ -31,7 +31,7 @@ when ODIN_OS == .Windows {
  */
 AnimationTrack :: struct {
     times:  [^]f32, ///< Keyframe times (sorted, in animation ticks).
-    values: [^]f32, ///< Keyframe values (rl.Vector3 or rl.Quaternion).
+    values: rawptr, ///< Keyframe values (rl.Vector3 or rl.Quaternion).
     count:  i32,    ///< Number of keyframes.
 }
 

@@ -58,10 +58,13 @@ foreign lib {
      * This texture stores octahedral-compressed normals using two 16-bit per-channel RG components.
      *
      * @note You can find the decoding functions in 'shaders/include/math.glsl'.
+     * @note The texture has the size of the viewport capacity, only the part
+     *       matching the last render size is valid.
      *
+     * @param viewport Viewport to get the buffer from, nil for the default one.
      * @return The normal buffer texture.
      */
-    GetBufferNormal :: proc() -> rl.Texture2D ---
+    GetBufferNormal :: proc(viewport: ^Viewport) -> rl.Texture2D ---
 
     /**
      * @brief Retrieves the final depth buffer.
@@ -72,9 +75,13 @@ foreign lib {
      * The texture is intended for post-processing effects outside of R3D
      * that require access to linear depth information.
      *
+     * @note The texture has the size of the viewport capacity, only the part
+     *       matching the last render size is valid.
+     *
+     * @param viewport Viewport to get the buffer from, nil for the default one.
      * @return The final depth buffer texture (R16, linear depth).
      */
-    GetBufferDepth :: proc() -> rl.Texture2D ---
+    GetBufferDepth :: proc(viewport: ^Viewport) -> rl.Texture2D ---
 
     /**
      * @brief Retrieves the view matrix.

@@ -53,9 +53,14 @@ AnimationState :: struct {
     loop:        bool, ///< True to enable looping playback.
 }
 
-// ========================================
-// FORWARD DECLARATIONS
-// ========================================
+/**
+ * @brief Manages playback of multiple animations for a skeleton.
+ *
+ * The animation player updates animation states, interpolates keyframes,
+ * blends animations according to their weights, and stores the resulting
+ * local and global bone transforms. It also supports GPU skinning by uploading
+ * the global pose into a texture.
+ */
 AnimationPlayer :: struct {
     animLib:         AnimationLib,           ///< Animation library providing the available animations.
     skeleton:        Skeleton,               ///< Skeleton to animate.

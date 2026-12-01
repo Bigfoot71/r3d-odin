@@ -46,7 +46,7 @@ Skeleton :: struct {
     localBind:   [^]rl.Matrix,   ///< Bind pose matrices relative to parent
     modelBind:   [^]rl.Matrix,   ///< Bind pose matrices in model/global space
     invBind:     [^]rl.Matrix,   ///< Inverse bind matrices (model space) for skinning
-    rootBind:    [16]f32,     ///< Root correction if local bind is not identity
+    rootBind:    [16]f32,     ///< Root correction if local bind is not identity (rl.Matrix is 32-byte aligned in Odin, not in C)
     skinTexture: u32,         ///< rl.Texture ID that contains the bind pose for GPU skinning. This is a 1D rl.Texture RGBA16F 4*boneCount.
 }
 

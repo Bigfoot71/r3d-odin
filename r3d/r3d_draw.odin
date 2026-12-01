@@ -23,23 +23,6 @@ when ODIN_OS == .Windows {
     }
 }
 
-/**
- * @brief Describes an R3D rendering view.
- *
- * A view defines the camera and output area used for a single rendering
- * session. It combines an R3D camera, an optional render target and an optional
- * viewport inside that target.
- *
- * If `target` is zero-initialized, rendering is directed to the default
- * framebuffer. If `viewport.width` or `viewport.height` is less than or equal
- * to zero, the full target size is used.
- */
-View :: struct {
-    camera:   Camera,        ///< Camera used for this view.
-    target:   rl.RenderTexture, ///< Render target. Zero-initialized means screen/backbuffer.
-    viewport: rl.Rectangle,     ///< Viewport inside the target. If width or height <= 0, the full target is used.
-}
-
 @(default_calling_convention="c", link_prefix="R3D_")
 foreign lib {
     /**
@@ -68,23 +51,21 @@ foreign lib {
     BeginEx :: proc(camera: Camera) ---
 
     /**
-     * @brief Begins a rendering session using a complete R3D view descriptor.
+     * @brief Begins a rendering session with full control over the output.
      *
-     * This is the advanced entry point. It allows the caller to specify the camera,
-     * render target and viewport used for the rendering session.
+     * The camera is used as-is, including its near/far clipping planes and layer mask.
      *
-     * The view camera is used as-is, including its near/far clipping planes and
-     * layer mask. If the camera was created from a raylib rl.Camera3D using
-     * `R3D_CameraFromRL()`, its near/far planes come from the current rlgl culling
-     * distances because raylib cameras do not store those values directly.
+     * The scene is rendered into the given viewport, at a render size derived from
+     * the output rectangle and the viewport settings, then presented into
+     * `outputRect` of `target` during R3D_End().
      *
-     * Use this function for render-to-texture workflows, custom viewports,
-     * multipass rendering, editor views, minimaps, probes or any case where the
-     * default framebuffer is not enough.
-     *
-     * @param view View descriptor used to render the scene.
+     * @param viewport Viewport to render with, nil for the default one.
+     * @param camera Camera used to render the scene.
+     * @param target Render target, zero-initialized for the default framebuffer.
+     * @param outputRect Area of the target to present into (top-left origin),
+     *                   zero width or height for the whole target.
      */
-    BeginPro :: proc(view: View) ---
+    BeginPro :: proc(viewport: ^Viewport, camera: Camera, target: rl.RenderTexture, outputRect: rl.Rectangle) ---
 
     /**
      * @brief Ends the current rendering session.
@@ -97,20 +78,24 @@ foreign lib {
     End :: proc() ---
 
     /**
-     * @brief Begins a clustered draw pass.
+     * @brief Begins a cluster of draw calls.
      *
-     * All draw calls submitted in this pass are first tested against the
-     * cluster AABB. If the cluster fails the scene/shadow frustum test,
-     * none of the contained objects are tested or drawn.
+     * All draw calls submitted until the matching R3D_EndCluster() are first
+     * tested against the cluster AABB. If the cluster fails the scene/shadow
+     * frustum test, none of the contained objects are tested or drawn.
      *
-     * @param aabb Bounding box used as the cluster-level frustum test.
+     * Clusters can be nested: a cluster is only tested when its parent is
+     * visible, so a hierarchy culls large parts of a scene in a few tests.
+     * Instanced draws have no bounds of their own, a cluster is the way to cull them.
+     *
+     * @param aabb World space bounds of the cluster, a zero AABB is never culled.
      */
     BeginCluster :: proc(aabb: rl.BoundingBox) ---
 
     /**
-     * @brief Ends the current clustered draw pass.
+     * @brief Ends the current cluster.
      *
-     * Stops submitting draw calls to the active cluster.
+     * The following draw calls belong to the parent cluster, if any.
      */
     EndCluster :: proc() ---
 

@@ -26,7 +26,7 @@ when ODIN_OS == .Windows {
 /**
  * @brief Oriented bounding box (OBB).
  *
- * Defined by a center point, three orthogonal axes, and half-extents along each axis.
+ * Defined by a center point, three orthogonal unit axes, and half-extents along each axis.
  */
 OrientedBox :: struct {
     center:      rl.Vector3,
@@ -63,7 +63,16 @@ foreign lib {
     GetBoundingBox :: proc(center: rl.Vector3, halfExtents: rl.Vector3) -> rl.BoundingBox ---
 
     /**
-     * @brief Compute an oriented bounding box from an AABB and transform.
+     * @brief Compute the axis-aligned bounding box of a transformed AABB.
+     *
+     * The result fully contains the transformed box but may be larger.
+     */
+    TransformBoundingBox :: proc(aabb: rl.BoundingBox, transform: rl.Matrix) -> rl.BoundingBox ---
+
+    /**
+     * @brief Compute an oriented bounding box from a transformed AABB.
+     *
+     * The axes are normalized and the scale is applied to the half-extents.
      */
     GetOrientedBox :: proc(aabb: rl.BoundingBox, transform: rl.Matrix) -> OrientedBox ---
 
