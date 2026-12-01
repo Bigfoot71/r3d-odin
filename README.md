@@ -7,8 +7,9 @@ Odin binding for <a href="https://github.com/Bigfoot71/r3d">r3d</a>, a library t
 
 ## Overview
 
-This repository provides a complete Odin binding for `r3d`, automatically updated via GitHub Actions using [r3d-odin-bindgen](https://github.com/Bigfoot71/r3d-odin-bindgen).  
-You can also clone the bindgen repo to generate bindings locally for modified versions of `r3d`.  
+This repository provides a complete Odin binding for `r3d`.
+
+Feel free to open an issue to describe any problems you run into, pull requests are welcome too.
 
 > [!NOTE]
 > Examples in this repository are manually adapted. Skyboxes have been converted to PNG for compatibility with standard raylib builds, so visuals may be slightly simplified compared to the original `r3d` examples.
