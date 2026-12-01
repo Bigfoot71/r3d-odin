@@ -97,6 +97,13 @@ foreign lib {
      * vec2, vec3, vec4,
      * mat2, mat3, mat4
      *
+     * Arrays of these types are supported, 'name' sets
+     * every element from a tightly packed array,
+     * 'name[i]' sets the element i.
+     *
+     * Matrices are read column by column without
+     * padding, float[9] for a mat3, float[4] for a mat2.
+     *
      * @warning Boolean values are read as 4 bytes.
      *
      * @param shader Target surface shader.

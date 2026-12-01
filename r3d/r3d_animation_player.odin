@@ -47,7 +47,7 @@ AnimationEventCallback :: proc "c" (player: ^AnimationPlayer, eventType: Animati
  * Tracks the current time, speed, play/pause state, and looping behavior.
  */
 AnimationState :: struct {
-    currentTime: f32,  ///< Current playback time in animation ticks.
+    currentTime: f32,  ///< Current playback time, in seconds.
     speed:       f32,  ///< Playback speed; can be negative for reverse playback.
     play:        bool, ///< Whether the animation is currently playing.
     loop:        bool, ///< True to enable looping playback.
@@ -147,7 +147,7 @@ foreign lib {
      *
      * @param player Animation player.
      * @param animIndex Index of the animation.
-     * @return Current time in animation ticks.
+     * @return Current time in seconds.
      */
     GetAnimationTime :: proc(player: AnimationPlayer, animIndex: i32) -> f32 ---
 
@@ -156,7 +156,7 @@ foreign lib {
      *
      * @param player Animation player.
      * @param animIndex Index of the animation.
-     * @param time Time in animation ticks.
+     * @param time Time in seconds.
      */
     SetAnimationTime :: proc(player: ^AnimationPlayer, animIndex: i32, time: f32) ---
 

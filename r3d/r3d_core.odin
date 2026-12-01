@@ -39,7 +39,8 @@ foreign lib {
     /**
      * @brief Sets a configuration hint.
      *
-     * Must be called before @ref R3D_Init().
+     * Must be called before @ref R3D_Init(), the window does not need to exist yet.
+     * Texture sizes are limited to the GPU maximum during @ref R3D_Init().
      */
     SetHint :: proc(hint: Hint, value: i32) ---
 
