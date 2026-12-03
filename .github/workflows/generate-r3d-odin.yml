@@ -138,17 +138,44 @@ jobs:
           token: ${{ github.token }}
           release: latest
 
+      - name: Install system dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends zlib1g-dev libx11-dev
+
+      # Odin does not ship raygui for Linux (it expects `system:raygui`),
+      # so build it against the raylib headers matching Odin's vendor version
+      - name: Build raygui
+        run: |
+          set -euo pipefail
+
+          VENDOR="$(odin root)/vendor/raylib"
+          RAYLIB_VERSION=$(grep -oP '^VERSION\s*::\s*"\K[^"]+' "$VENDOR/raylib.odin")
+          RAYGUI_VERSION=$(grep -oP '^RAYGUI_VERSION\s*::\s*"\K[^"]+' "$VENDOR/raygui.odin")
+          echo "raylib $RAYLIB_VERSION, raygui $RAYGUI_VERSION"
+
+          RAYGUI_DIR="$RUNNER_TEMP/raygui"
+          mkdir -p "$RAYGUI_DIR/include" "$RAYGUI_DIR/lib"
+          curl -fsSL "https://raw.githubusercontent.com/raysan5/raygui/$RAYGUI_VERSION/src/raygui.h" -o "$RAYGUI_DIR/include/raygui.h"
+          curl -fsSL "https://raw.githubusercontent.com/raysan5/raylib/$RAYLIB_VERSION/src/raylib.h" -o "$RAYGUI_DIR/include/raylib.h"
+
+          cc -O2 -c -x c -DRAYGUI_IMPLEMENTATION -I"$RAYGUI_DIR/include" \
+             "$RAYGUI_DIR/include/raygui.h" -o "$RAYGUI_DIR/raygui.o"
+          ar rcs "$RAYGUI_DIR/lib/libraygui.a" "$RAYGUI_DIR/raygui.o"
+
+          echo "RAYGUI_LIB_DIR=$RAYGUI_DIR/lib" >> "$GITHUB_ENV"
+
       - name: Build examples
         run: |
           set -euo pipefail
-          sudo apt-get install -y --no-install-recommends zlib1g-dev
           mkdir -p build
 
           for f in examples/*.odin; do
             name=$(basename "$f" .odin)
             echo "::group::$name"
             # Full build + link on Linux, catches missing symbols in the binding
-            odin build "$f" -file -out:"build/$name"
+            odin build "$f" -file -out:"build/$name" -extra-linker-flags:"-L$RAYGUI_LIB_DIR"
             # Type-check the other platforms' foreign blocks
             odin check "$f" -file -target:windows_amd64
             odin check "$f" -file -target:darwin_arm64
