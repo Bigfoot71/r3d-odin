@@ -1,45 +1,47 @@
 name: Generate r3d Odin Artifact
 
 on:
-  push:
-    branches:
-      - master
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Run ID from the source repo (Bigfoot71/r3d) to use"
-        required: true
+        description: "Run ID of the 'Multi-Platform Build' workflow (build.yml) in Bigfoot71/r3d. Leave empty to use the latest successful run on master."
+        required: false
         type: string
+
+permissions:
+  contents: read
+  actions: read
 
 env:
   R3D_SOURCE_REPO: Bigfoot71/r3d
   R3D_SOURCE_WORKFLOW: build.yml
+  GH_TOKEN: ${{ github.token }}
 
 jobs:
-  resolve:
+  build-artifact:
     runs-on: ubuntu-latest
-    outputs:
-      run_id: ${{ steps.resolve.outputs.run_id }}
-      should_run: ${{ steps.resolve.outputs.should_run }}
     steps:
-      - name: Resolve source run id
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # === Resolve source run ===========================================
+
+      - name: Resolve source run
         id: resolve
         env:
-          COMMIT_MSG: ${{ github.event.head_commit.message }}
-          DISPATCH_ID: ${{ inputs.run_id }}
+          INPUT_RUN_ID: ${{ inputs.run_id }}
         run: |
           set -euo pipefail
 
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            ID="$DISPATCH_ID"
-          else
-            ID=$(printf '%s\n' "$COMMIT_MSG" | grep -oP '(?<=^Generate:\s)\d+' | tail -n1 || true)
-          fi
+          ID="${INPUT_RUN_ID//[[:space:]]/}"
 
-          if [ -z "${ID:-}" ]; then
-            echo "No generation ID found, stopping here."
-            echo "should_run=false" >> "$GITHUB_OUTPUT"
-            exit 0
+          if [ -z "$ID" ]; then
+            ID=$(gh run list -R "$R3D_SOURCE_REPO" -w "$R3D_SOURCE_WORKFLOW" -b master -s success -L 1 \
+                   --json databaseId -q '.[0].databaseId')
+            if [ -z "$ID" ]; then
+              echo "::error::No successful $R3D_SOURCE_WORKFLOW run found on master"
+              exit 1
+            fi
           fi
 
           if ! [[ "$ID" =~ ^[0-9]+$ ]]; then
@@ -47,68 +49,108 @@ jobs:
             exit 1
           fi
 
-          echo "Source: https://github.com/${{ env.R3D_SOURCE_REPO }}/actions/runs/$ID"
+          if ! INFO=$(gh api "repos/$R3D_SOURCE_REPO/actions/runs/$ID"); then
+            echo "::error::Run $ID not found in $R3D_SOURCE_REPO"
+            exit 1
+          fi
+
+          WF_PATH=$(jq -r '.path' <<<"$INFO")
+          WF_NAME=$(jq -r '.name' <<<"$INFO")
+          CONCLUSION=$(jq -r '.conclusion' <<<"$INFO")
+          SHA=$(jq -r '.head_sha' <<<"$INFO")
+
+          if [ "$(basename "$WF_PATH")" != "$R3D_SOURCE_WORKFLOW" ]; then
+            echo "::error::Run $ID belongs to '$WF_NAME' ($WF_PATH), expected $R3D_SOURCE_WORKFLOW"
+            exit 1
+          fi
+
+          if [ "$CONCLUSION" != "success" ]; then
+            echo "::error::Run $ID did not succeed (conclusion: $CONCLUSION)"
+            exit 1
+          fi
+
+          echo "Source: https://github.com/$R3D_SOURCE_REPO/actions/runs/$ID (commit $SHA)"
           echo "run_id=$ID" >> "$GITHUB_OUTPUT"
-          echo "should_run=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
-  build-artifact:
-    needs: resolve
-    if: needs.resolve.outputs.should_run == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      # === Download & stage binaries ====================================
 
-      - name: Download all artifacts from source run
-        uses: dawidd6/action-download-artifact@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          workflow: ${{ env.R3D_SOURCE_WORKFLOW }}
-          repo: ${{ env.R3D_SOURCE_REPO }}
-          run_id: ${{ needs.resolve.outputs.run_id }}
-          path: ./prebuilt-libs
-          skip_unpack: false
-
-      - name: Prepare working copy of r3d
+      - name: Download binaries from source run
         run: |
           set -euo pipefail
-          rm -rf work
-          mkdir -p work
-          cp -R r3d work/r3d
+          gh run download "${{ steps.resolve.outputs.run_id }}" -R "$R3D_SOURCE_REPO" -D prebuilt-libs \
+            -n r3d-windows-2022-Release-cl \
+            -n r3d-ubuntu-latest-Release-clang \
+            -n r3d-macos-latest-Release-clang
 
       - name: Stage binaries into r3d
         run: |
           set -euo pipefail
 
           copy_lib() {
-            local name=$1 artifact_pattern=$2 dest=$3
+            local name=$1 artifact=$2 dest=$3
             local file
-            file=$(find ./prebuilt-libs/ -path "*${artifact_pattern}*" -name "$name" | head -1)
+            file=$(find "prebuilt-libs/$artifact" -type f -name "$name" | head -1)
             if [ -z "$file" ]; then
-              echo "::error::File not found: $name (artifact pattern: $artifact_pattern)"
+              echo "::error::File not found: $name (artifact: $artifact)"
               exit 1
             fi
             echo "Copying $file -> $dest/$name"
             cp "$file" "$dest/$name"
           }
 
-          mkdir -p work/r3d/windows work/r3d/linux work/r3d/macos
+          mkdir -p r3d/windows r3d/linux r3d/macos
 
           for lib in r3d.lib assimp-vc143-mt.lib zlibstatic.lib; do
-            copy_lib "$lib" "r3d-windows-2022-Release-cl" "work/r3d/windows"
+            copy_lib "$lib" "r3d-windows-2022-Release-cl" "r3d/windows"
           done
 
           for lib in libr3d.a libassimp.a; do
-            copy_lib "$lib" "r3d-ubuntu-latest-Release-clang" "work/r3d/linux"
+            copy_lib "$lib" "r3d-ubuntu-latest-Release-clang" "r3d/linux"
           done
 
           for lib in libr3d.a libassimp.a; do
-            copy_lib "$lib" "r3d-macos-latest-Release-clang" "work/r3d/macos"
+            copy_lib "$lib" "r3d-macos-latest-Release-clang" "r3d/macos"
           done
+
+      # === Verify =======================================================
+
+      - name: Setup Odin
+        uses: laytan/setup-odin@v2
+        with:
+          token: ${{ github.token }}
+          release: latest
+
+      - name: Build examples
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends zlib1g-dev
+          mkdir -p build
+
+          for f in examples/*.odin; do
+            name=$(basename "$f" .odin)
+            echo "::group::$name"
+            # Full build + link on Linux, catches missing symbols in the binding
+            odin build "$f" -file -out:"build/$name"
+            # Type-check the other platforms' foreign blocks
+            odin check "$f" -file -target:windows_amd64
+            odin check "$f" -file -target:darwin_arm64
+            echo "::endgroup::"
+          done
+
+      # === Publish ======================================================
 
       - name: Upload r3d artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: r3d
-          path: work/r3d
+          path: r3d
           if-no-files-found: error
+
+      - name: Summary
+        run: |
+          {
+            echo "### r3d Odin artifact"
+            echo "- Source run: https://github.com/$R3D_SOURCE_REPO/actions/runs/${{ steps.resolve.outputs.run_id }}"
+            echo "- Source commit: https://github.com/$R3D_SOURCE_REPO/commit/${{ steps.resolve.outputs.sha }}"
+          } >> "$GITHUB_STEP_SUMMARY"
