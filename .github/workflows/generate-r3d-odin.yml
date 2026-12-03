@@ -78,10 +78,27 @@ jobs:
       - name: Download binaries from source run
         run: |
           set -euo pipefail
-          gh run download "${{ steps.resolve.outputs.run_id }}" -R "$R3D_SOURCE_REPO" -D prebuilt-libs \
-            -n r3d-windows-2022-Release-cl \
-            -n r3d-ubuntu-latest-Release-clang \
-            -n r3d-macos-latest-Release-clang
+
+          # Artifact storage sometimes answers with transient errors
+          # (like "HTTP 503: Egress is over the account limit"), so retry
+          download() {
+            local name=$1 attempt
+            for attempt in 1 2 3 4 5; do
+              rm -rf "prebuilt-libs/$name"
+              if gh run download "${{ steps.resolve.outputs.run_id }}" -R "$R3D_SOURCE_REPO" \
+                   -n "$name" -D "prebuilt-libs/$name"; then
+                return 0
+              fi
+              echo "::warning::Download of $name failed (attempt $attempt/5), retrying in $((attempt * 15))s"
+              sleep $((attempt * 15))
+            done
+            echo "::error::Could not download $name"
+            exit 1
+          }
+
+          for name in r3d-windows-2022-Release-cl r3d-ubuntu-latest-Release-clang r3d-macos-latest-Release-clang; do
+            download "$name"
+          done
 
       - name: Stage binaries into r3d
         run: |
