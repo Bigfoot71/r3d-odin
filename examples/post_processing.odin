@@ -160,7 +160,7 @@ main :: proc() {
                 common.ui_section("Output")
                 common.ui_combo("Anti-aliasing", &aa_mode, "None;FXAA;SMAA")
                 common.ui_slider("Render scale", &render_scale, 0.25, 1)
-                common.ui_combo("Upscale", &upscale, "Nearest;Linear;Bicubic;Lanczos")
+                common.ui_combo("Upscale", &upscale, "Nearest;Linear;Bicubic;FSR")
             common.ui_end()
 
         rl.EndDrawing()

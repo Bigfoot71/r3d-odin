@@ -29,9 +29,11 @@ Hint :: enum u32 {
     SHADOW_OMNI_SIZE              = 8,  ///< Omni light shadow map size (px). Default: 2048
     IBL_IRRADIANCE_SIZE           = 9,  ///< Irradiance cubemap face size, shared by ambient IBL and probes (px). Default: 32
     IBL_PREFILTER_SIZE            = 10, ///< Prefiltered cubemap face size, shared by ambient IBL and probes (px). Default: 128
-    DEFAULT_VIEWPORT_WIDTH        = 11, ///< Capacity width of the default viewport (px), 0 = largest monitor. Default: 0
-    DEFAULT_VIEWPORT_HEIGHT       = 12, ///< Capacity height of the default viewport (px), 0 = largest monitor. Default: 0
-    COUNT                         = 13, ///< Sentinel, not a valid hint
+    IBL_IRRADIANCE_QUALITY        = 11, ///< Face size of the source level integrated into irradiance maps, ambient IBL and probes (px). Cost grows with its square. Default: 16
+    IBL_PREFILTER_SAMPLES         = 12, ///< Samples per texel when generating prefiltered maps, ambient IBL and probes. Default: 64
+    DEFAULT_VIEWPORT_WIDTH        = 13, ///< Capacity width of the default viewport (px), 0 = largest monitor. Default: 0
+    DEFAULT_VIEWPORT_HEIGHT       = 14, ///< Capacity height of the default viewport (px), 0 = largest monitor. Default: 0
+    COUNT                         = 15, ///< Sentinel, not a valid hint
 }
 
 @(default_calling_convention="c", link_prefix="R3D_")

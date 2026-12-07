@@ -64,7 +64,7 @@ UpscaleMode :: enum u32 {
     NEAREST = 0, ///< Nearest-neighbor upscaling: very fast, but produces blocky pixels.
     LINEAR  = 1, ///< Bilinear upscaling: very fast, smoother than nearest, but can appear blurry.
     BICUBIC = 2, ///< Bicubic upscaling: slower, smoother, and less blurry than linear.
-    LANCZOS = 3, ///< Lanczos-2 upscaling: preserves more fine details, but is the most expensive.
+    FSR     = 3, ///< AMD FSR 1 (EASU + RCAS): edge adaptive and sharpened, the most expensive.
 }
 
 /**
