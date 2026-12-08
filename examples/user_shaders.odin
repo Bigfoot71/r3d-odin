@@ -89,17 +89,12 @@ main :: proc() {
 
     // --- Screen shaders ---
     // Each one runs at a chosen stage of the post-processing, see r3d.ScreenShaderStage
+    // Unloading also removes them from the chains
 
     outline := r3d.LoadScreenShader("./resources/shaders/outline.glsl")
     defer r3d.UnloadScreenShader(outline)
     film := r3d.LoadScreenShader("./resources/shaders/film.glsl")
     defer r3d.UnloadScreenShader(film)
-
-    // Remove the screen shaders from the chains before unloading them (defers run in reverse)
-    defer {
-        r3d.SetScreenShaderChain(.OUTPUT, nil, 0)
-        r3d.SetScreenShaderChain(.FINAL, nil, 0)
-    }
 
     // --- Settings ---
 
@@ -144,8 +139,8 @@ main :: proc() {
         r3d.SetSurfaceShaderUniform(dissolve, "u_amount", &dissolve_amount)
 
         // A chain is an array of shaders run in order
-        r3d.SetScreenShaderChain(.OUTPUT, &outline, outline_on ? 1 : 0)
-        r3d.SetScreenShaderChain(.FINAL, &film, film_on ? 1 : 0)
+        r3d.SetScreenShaderChain(nil, .OUTPUT, &outline, outline_on ? 1 : 0)
+        r3d.SetScreenShaderChain(nil, .FINAL, &film, film_on ? 1 : 0)
 
         rl.BeginDrawing()
 

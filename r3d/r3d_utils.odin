@@ -32,7 +32,7 @@ foreign lib {
      *
      * @return A white texture.
      */
-    GetWhiteTexture :: proc() -> rl.Texture2D ---
+    GetTextureWhite :: proc() -> rl.Texture2D ---
 
     /**
      * @brief Retrieves a default black texture.
@@ -41,7 +41,7 @@ foreign lib {
      *
      * @return A black texture.
      */
-    GetBlackTexture :: proc() -> rl.Texture2D ---
+    GetTextureBlack :: proc() -> rl.Texture2D ---
 
     /**
      * @brief Retrieves a default normal map texture.
@@ -50,14 +50,32 @@ foreign lib {
      *
      * @return A neutral normal texture.
      */
-    GetNormalTexture :: proc() -> rl.Texture2D ---
+    GetTextureNormal :: proc() -> rl.Texture2D ---
+
+    /**
+     * @brief Retrieves the buffer containing the scene's albedo.
+     *
+     * This texture is an RGB10_A2 texture containing the linear albedo
+     * of the opaque surfaces, the alpha channel is unused.
+     *
+     * @note Only opaque surfaces and decals write it, it is zero on the background.
+     * @note The texture has the size of the viewport capacity, only the part
+     *       matching the last render size is valid.
+     * @note The format field is set to R8G8B8A8, raylib has no RGB10_A2 format.
+     *
+     * @param viewport Viewport to get the buffer from, nil for the default one.
+     * @return The albedo buffer texture.
+     */
+    GetBufferAlbedo :: proc(viewport: ^Viewport) -> rl.Texture2D ---
 
     /**
      * @brief Retrieves the buffer containing the scene's normal data.
      *
-     * This texture stores octahedral-compressed normals using two 16-bit per-channel RG components.
+     * This texture stores octahedral-compressed world space normals
+     * using two 16-bit per-channel RG components.
      *
-     * @note You can find the decoding functions in 'shaders/include/math.glsl'.
+     * @note You can find the decoding functions in 'shaders/include/lib/math.glsl'.
+     * @note Only opaque surfaces and decals write it, it is zero on the background.
      * @note The texture has the size of the viewport capacity, only the part
      *       matching the last render size is valid.
      *
@@ -67,10 +85,27 @@ foreign lib {
     GetBufferNormal :: proc(viewport: ^Viewport) -> rl.Texture2D ---
 
     /**
+     * @brief Retrieves the buffer containing the scene's material properties.
+     *
+     * This texture is an RGBA8 texture containing the occlusion (R),
+     * the roughness (G), the metalness (B) and the specular (A)
+     * of the opaque surfaces.
+     *
+     * @note Only opaque surfaces and decals write it, it is zero on the background.
+     * @note The texture has the size of the viewport capacity, only the part
+     *       matching the last render size is valid.
+     *
+     * @param viewport Viewport to get the buffer from, nil for the default one.
+     * @return The ORM buffer texture.
+     */
+    GetBufferORM :: proc(viewport: ^Viewport) -> rl.Texture2D ---
+
+    /**
      * @brief Retrieves the final depth buffer.
      *
-     * This texture is an R16 texture containing a linear depth value
-     * normalized between the near and far clipping planes.
+     * This texture is an R16F texture containing the linear depth,
+     * the distance from the camera along the view axis, between
+     * the near and far clipping planes.
      *
      * The texture is intended for post-processing effects outside of R3D
      * that require access to linear depth information.
@@ -79,7 +114,7 @@ foreign lib {
      *       matching the last render size is valid.
      *
      * @param viewport Viewport to get the buffer from, nil for the default one.
-     * @return The final depth buffer texture (R16, linear depth).
+     * @return The final depth buffer texture (R16F, linear depth).
      */
     GetBufferDepth :: proc(viewport: ^Viewport) -> rl.Texture2D ---
 

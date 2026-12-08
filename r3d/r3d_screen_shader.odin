@@ -27,6 +27,7 @@ when ODIN_OS == .Windows {
 // OPAQUE TYPES
 // ========================================
 ScreenShader :: struct {}
+ScreenBuffer :: struct {}
 
 /**
  * @brief Screen shader execution stage.
@@ -56,6 +57,38 @@ ScreenShaderStage :: enum u32 {
     FINAL  = 3, ///< After anti-aliasing, before final blit.
     COUNT  = 4, ///< Number of screen shader stages.
 }
+
+/**
+ * @brief Resolution of a screen buffer, relative to the render size of the viewport.
+ */
+ScreenBufferScale :: enum u32 {
+    FULL    = 0, ///< Render resolution.
+    HALF    = 1, ///< Half of the render resolution.
+    QUARTER = 2, ///< Quarter of the render resolution.
+    EIGHTH  = 3, ///< Eighth of the render resolution.
+}
+
+/**
+ * @brief Pixel format of a screen buffer.
+ */
+ScreenBufferFormat :: enum u32 {
+    RGBA16F    = 0, ///< HDR color with alpha.
+    RGBA8      = 1, ///< LDR color with alpha.
+    R11G11B10F = 2, ///< Compact HDR color, alpha reads as 1.
+    R16F       = 3, ///< Single channel, e.g. a mask or a distance.
+    RG16F      = 4, ///< Two channels, e.g. a vector.
+    R8         = 5, ///< Single channel in [0, 1], low precision.
+}
+
+/**
+ * @brief Options of a screen buffer.
+ */
+ScreenBufferFlag :: enum u32 {
+    MIPMAPS = 0, ///< Mipmaps generated after each write, readable with SampleBufferLod().
+    NEAREST = 1, ///< Nearest filtering instead of linear, the nearest level too with mipmaps.
+}
+
+ScreenBufferFlags :: bit_set[ScreenBufferFlag; u32]
 
 @(default_calling_convention="c", link_prefix="R3D_")
 foreign lib {
@@ -108,12 +141,14 @@ foreign lib {
     /**
      * @brief Unloads and destroys a screen shader.
      *
+     * The shader is removed from the chains of all viewports.
+     *
      * If the shader owns its program shaders (i.e. it was created with @ref R3D_LoadScreenShader
      * or @ref R3D_LoadScreenShaderFromMemory), they are deleted. Aliases created from this
      * shader via @ref R3D_LoadScreenShaderAlias must be unloaded beforehand, as they
      * share the same programs and will be left with dangling references.
      *
-     * @param shader Screen shader to unload.
+     * @param shader Screen shader to unload, ignored if nil.
      */
     UnloadScreenShader :: proc(shader: ^ScreenShader) ---
 
@@ -166,22 +201,80 @@ foreign lib {
     SetScreenShaderSampler :: proc(shader: ^ScreenShader, name: cstring, texture: rl.Texture) ---
 
     /**
-     * @brief Sets the screen shader chain for a given stage.
+     * @brief Sets the screen shader chain of a viewport for a given stage.
      *
-     * Screen shaders are executed in the order provided. The maximum number of
-     * shaders per stage is `R3D_MAX_SCREEN_SHADERS`; extra entries are ignored
-     * and a warning is emitted.
+     * Screen shaders are executed in the order provided, there is no limit
+     * on their number. Each viewport has its own chains.
      *
      * Shader pointers are copied internally, so the original array may be modified
-     * or freed after the call. NULL entries are allowed and skipped safely.
+     * or freed after the call. nil entries are allowed and skipped.
      *
      * Calling this function replaces the previous chain for the selected stage.
-     * To clear a stage, pass `shaders = NULL` or `count = 0`.
+     * To clear a stage, pass `shaders = nil` or `count = 0`.
      *
+     * @param viewport Viewport to configure, nil for the default one.
      * @param stage Screen shader stage to configure.
-     * @param shaders Array of pointers to R3D_ScreenShader objects.
+     * @param shaders Array of pointers to ScreenShader objects.
      * @param count Number of shaders in the array.
      */
-    SetScreenShaderChain :: proc(stage: ScreenShaderStage, shaders: [^]^ScreenShader, count: i32) ---
+    SetScreenShaderChain :: proc(viewport: ^Viewport, stage: ScreenShaderStage, shaders: [^]^ScreenShader, count: i32) ---
+
+    /**
+     * @brief Sets where a screen shader writes.
+     *
+     * By default (nil), a screen shader writes into the scene. With a buffer,
+     * it writes into this buffer at the buffer resolution, and leaves the scene
+     * untouched. The written buffer can then be read by the next shaders with
+     * @ref SetScreenShaderBuffer.
+     *
+     * The output belongs to the shader instance, an alias can write elsewhere.
+     *
+     * @param shader Target screen shader, ignored if nil.
+     * @param buffer Buffer to write into, nil for the scene.
+     */
+    SetScreenShaderOutput :: proc(shader: ^ScreenShader, buffer: ^ScreenBuffer) ---
+
+    /**
+     * @brief Binds a screen buffer to a sampler2D of a screen shader.
+     *
+     * Works like @ref SetScreenShaderSampler, the sampler reads the buffer
+     * of the viewport being rendered. Use the SampleBuffer() and FetchBuffer()
+     * helpers to read it.
+     *
+     * Reading the buffer the shader writes gives its content before the pass,
+     * e.g. the previous frame, or the previous pass of an iterative blur.
+     *
+     * @param shader Target screen shader, ignored if nil.
+     * @param name   Name of a sampler2D uniform. Must not be nil.
+     * @param buffer Buffer to bind, nil to unbind.
+     */
+    SetScreenShaderBuffer :: proc(shader: ^ScreenShader, name: cstring, buffer: ^ScreenBuffer) ---
+
+    /**
+     * @brief Creates a screen buffer, a render target for screen shaders.
+     *
+     * A buffer is only a description, each viewport allocates its own texture,
+     * at its capacity, the first time a pass uses the buffer in this viewport.
+     *
+     * The content is kept until it is written again: reading a buffer before
+     * writing it in a frame gives the previous frame. It starts at zero, and
+     * is reset to zero when the render size of the viewport changes.
+     *
+     * @param scale  Resolution relative to the render size.
+     * @param format Pixel format.
+     * @param flags  Options of the buffer, {} for none.
+     * @return Pointer to the new buffer, or nil on failure.
+     */
+    LoadScreenBuffer :: proc(scale: ScreenBufferScale, format: ScreenBufferFormat, flags: ScreenBufferFlags) -> ^ScreenBuffer ---
+
+    /**
+     * @brief Unloads a screen buffer.
+     *
+     * Its textures are released in all viewports, and it is unbound
+     * from all the screen shaders using it as output or input.
+     *
+     * @param buffer Buffer to unload, ignored if nil.
+     */
+    UnloadScreenBuffer :: proc(buffer: ^ScreenBuffer) ---
 }
 
