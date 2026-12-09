@@ -35,6 +35,10 @@ ScreenBuffer :: struct {}
  * Screen shaders are custom fullscreen post-processing passes inserted at
  * specific points of the frame.
  *
+ * The OPAQUE stage runs after the opaque surfaces and the background, before
+ * fog and forward rendering (unlit opaque and blended surfaces). There the
+ * image matches the geometry buffers.
+ *
  * The SCENE stage runs before built-in post-processing and receives
  * scene-referred HDR linear color. It is an advanced stage: effects
  * may affect bloom, auto exposure, and all later passes.
@@ -51,11 +55,12 @@ ScreenBuffer :: struct {}
  * scanlines, sharpening, fades, and debug visualization.
  */
 ScreenShaderStage :: enum u32 {
-    SCENE  = 0, ///< Before built-in post-processing; advanced HDR scene stage.
-    POST   = 1, ///< After built-in HDR post-processing, before output conversion.
-    OUTPUT = 2, ///< After output conversion, before anti-aliasing.
-    FINAL  = 3, ///< After anti-aliasing, before final blit.
-    COUNT  = 4, ///< Number of screen shader stages.
+    OPAQUE = 0, ///< After opaque surfaces and background, before fog and forward rendering.
+    SCENE  = 1, ///< Before built-in post-processing; advanced HDR scene stage.
+    POST   = 2, ///< After built-in HDR post-processing, before output conversion.
+    OUTPUT = 3, ///< After output conversion, before anti-aliasing.
+    FINAL  = 4, ///< After anti-aliasing, before final blit.
+    COUNT  = 5, ///< Number of screen shader stages.
 }
 
 /**
