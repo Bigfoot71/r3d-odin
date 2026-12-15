@@ -91,11 +91,10 @@ OutputMode :: enum u32 {
     RADIANCE = 4,
     SPECULAR = 5,
     SSAO     = 6,
-    SSIL     = 7,
-    SSGI     = 8,
-    SSR      = 9,
-    BLOOM    = 10,
-    DOF      = 11,
+    SSGI     = 7,
+    SSR      = 8,
+    BLOOM    = 9,
+    DOF      = 10,
 }
 
 /**
