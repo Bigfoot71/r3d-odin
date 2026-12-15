@@ -118,9 +118,9 @@ main :: proc() {
         env.colorGrading.saturation = saturation
 
         // Viewport settings (nil is the default viewport)
-        // A render scale below 1 renders fewer pixels then upscales them (faster, a bit blurrier)
+        // Rendering fewer pixels than the window has, then upscaling them, is faster but a bit blurrier
         r3d.SetAntiAliasingMode(nil, aa_mode)
-        r3d.SetRenderScale(nil, render_scale)
+        r3d.SetRenderSize(nil, i32(f32(rl.GetRenderWidth()) * render_scale), i32(f32(rl.GetRenderHeight()) * render_scale))
         r3d.SetUpscaleMode(nil, upscale)
 
         rl.BeginDrawing()

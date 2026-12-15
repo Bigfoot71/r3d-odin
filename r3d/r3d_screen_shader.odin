@@ -50,16 +50,16 @@ ScreenBuffer :: struct {}
  * anti-aliasing. It receives display-referred LDR color and is suitable for
  * most artistic image effects.
  *
- * The FINAL stage runs after anti-aliasing, before the final blit. It receives
- * the final display-referred image and is suitable for overlays, grain,
- * scanlines, sharpening, fades, and debug visualization.
+ * The FINAL stage runs after anti-aliasing and the scaling to the output size,
+ * at the output resolution. It receives the final display-referred image and
+ * is suitable for overlays, grain, scanlines, sharpening, fades, and debug visualization.
  */
 ScreenShaderStage :: enum u32 {
     OPAQUE = 0, ///< After opaque surfaces and background, before fog and forward rendering.
     SCENE  = 1, ///< Before built-in post-processing; advanced HDR scene stage.
     POST   = 2, ///< After built-in HDR post-processing, before output conversion.
     OUTPUT = 3, ///< After output conversion, before anti-aliasing.
-    FINAL  = 4, ///< After anti-aliasing, before final blit.
+    FINAL  = 4, ///< After anti-aliasing and scaling, at the output resolution.
     COUNT  = 5, ///< Number of screen shader stages.
 }
 

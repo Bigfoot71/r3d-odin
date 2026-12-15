@@ -48,17 +48,19 @@ AntiAliasingPreset :: enum u32 {
 }
 
 /**
- * @brief Aspect ratio handling modes for rendering.
+ * @brief How the image is placed when the render size and the output rectangle have different shapes.
+ *
+ * Has no effect while the render size follows the output rectangle (0x0).
  */
 AspectMode :: enum u32 {
-    EXPAND = 0, ///< Stretches the fixed render size to fill the output rectangle.
-    KEEP   = 1, ///< Preserves the fixed render size aspect ratio, adding empty gaps if necessary.
+    EXPAND = 0, ///< Fills the whole output rectangle. The camera uses the output shape, so the scene is not distorted, only the pixels are stretched.
+    KEEP   = 1, ///< Keeps the shape of the render size, centered in the output rectangle with empty bars on the sides (letterboxing).
 }
 
 /**
  * @brief Upscaling/filtering methods for rendering output.
  *
- * Applied when the output rectangle is larger than the render size.
+ * Applied when the render size is smaller than the output rectangle.
  */
 UpscaleMode :: enum u32 {
     NEAREST = 0, ///< Nearest-neighbor upscaling: very fast, but produces blocky pixels.
@@ -70,7 +72,7 @@ UpscaleMode :: enum u32 {
 /**
  * @brief Downscaling/filtering methods for rendering output.
  *
- * Applied when the output rectangle is smaller than the render size.
+ * Applied when the render size is larger than the output rectangle.
  */
 DownscaleMode :: enum u32 {
     NEAREST = 0, ///< Nearest-neighbor downscaling: very fast, but produces aliasing.
@@ -100,31 +102,42 @@ OutputMode :: enum u32 {
 /**
  * @brief Opaque viewport handle.
  *
- * A viewport owns everything specific to a rendering like its render targets,
- * its history, its presentation settings and its environment.
- *
- * Its targets are allocated once at a fixed capacity. Each frame only renders
- * into the part of them matching the render size, which is derived from the
- * output rectangle given to @ref R3D_BeginPro().
+ * A viewport owns everything specific to one view of the scene:
+ * its render targets, its history, its presentation settings and its environment.
  *
  * A default viewport is created by @ref R3D_Init(). Every function taking a
  * viewport accepts nil to refer to it. Create additional viewports when
  * rendering several independent views in the same frame (split-screen, etc).
+ *
+ * Three sizes are involved when rendering with a viewport:
+ *
+ * - Capacity: the memory allocated by @ref R3D_LoadViewport().
+ *   It is the largest image the viewport can render, and never changes.
+ * - Render size: the number of pixels actually rendered, set with
+ *   @ref R3D_SetRenderSize(). It can change at any time, without reallocation.
+ * - Output rectangle: the area of the screen or texture where the
+ *   image is displayed, given to @ref R3D_BeginPro().
+ *
+ * By default the render size is 0x0, which means "same as the output rectangle":
+ * the image is rendered at exactly the size it is displayed.
+ *
+ * When the render size is different, R3D_End() resizes the image to the output rectangle:
+ * - Smaller render size: upscaled with the upscale mode (faster, less sharp).
+ * - Larger render size: downscaled with the downscale mode (supersampling, sharper, slower).
+ *
+ * A render size larger than the capacity is reduced to fit in it, keeping its shape.
  */
 Viewport :: struct {}
 
 /**
  * @brief Presentation settings of a viewport.
  *
- * The render size is either relative to the output rectangle (renderScale),
- * or fixed when renderWidth and renderHeight are both greater than zero.
- * It is always limited to the viewport capacity.
+ * See the sizes section of the Viewport description for the render size.
  */
 ViewportSettings :: struct {
-    renderScale:        f32,                ///< Render size relative to the output rectangle (default: 1.0f)
-    renderWidth:        i32,                ///< Fixed render width, 0 to use renderScale (default: 0)
-    renderHeight:       i32,                ///< Fixed render height, 0 to use renderScale (default: 0)
-    aspectMode:         AspectMode,         ///< Aspect handling, only used with a fixed render size (default: EXPAND)
+    renderWidth:        i32,                ///< Rendered width in pixels, 0 with renderHeight to follow the output rectangle (default: 0)
+    renderHeight:       i32,                ///< Rendered height in pixels, 0 with renderWidth to follow the output rectangle (default: 0)
+    aspectMode:         AspectMode,         ///< Placement when the render size and the output have different shapes (default: EXPAND)
     upscaleMode:        UpscaleMode,        ///< Filter used when the render size is smaller than the output (default: NEAREST)
     downscaleMode:      DownscaleMode,      ///< Filter used when the render size is larger than the output (default: NEAREST)
     antiAliasingMode:   AntiAliasingMode,   ///< Anti-aliasing mode (default: NONE)
@@ -133,7 +146,6 @@ ViewportSettings :: struct {
 }
 
 VIEWPORT_SETTINGS_BASE :: ViewportSettings {
-    renderScale        = 1.0,
     renderWidth        = 0,
     renderHeight       = 0,
     aspectMode         = .EXPAND,
@@ -149,8 +161,9 @@ foreign lib {
     /**
      * @brief Creates a viewport with the given capacity.
      *
-     * The capacity is the maximum render size, it cannot be changed afterwards.
-     * It may be slightly rounded up internally. Targets are allocated on first use.
+     * The capacity is the largest render size the viewport supports, it cannot be changed afterwards.
+     * To render larger images, create a new viewport. It may be slightly rounded up internally.
+     * Targets are allocated on first use.
      *
      * @return The new viewport, or nil on failure.
      */
@@ -182,24 +195,18 @@ foreign lib {
     SetViewportSettings :: proc(viewport: ^Viewport, settings: ^ViewportSettings) ---
 
     /**
-     * @brief Gets the render scale, relative to the output rectangle.
-     */
-    GetRenderScale :: proc(viewport: ^Viewport) -> f32 ---
-
-    /**
-     * @brief Sets the render scale, relative to the output rectangle (e.g. 0.5 or 2.0).
-     *
-     * Only used while no fixed render size is set.
-     */
-    SetRenderScale :: proc(viewport: ^Viewport, scale: f32) ---
-
-    /**
-     * @brief Gets the fixed render size, zero if the render scale is used.
+     * @brief Gets the render size, 0x0 when it follows the output rectangle.
      */
     GetRenderSize :: proc(viewport: ^Viewport, width: ^i32, height: ^i32) ---
 
     /**
-     * @brief Sets a fixed render size, or zero to use the render scale again.
+     * @brief Sets the number of pixels to render.
+     *
+     * Give 0x0 to render at the size of the output rectangle (default).
+     * Otherwise both values must be greater than zero.
+     *
+     * To render at a fraction of the output, compute the size from it:
+     * `r3d.SetRenderSize(viewport, i32(f32(outputWidth) * 0.75), i32(f32(outputHeight) * 0.75))`
      */
     SetRenderSize :: proc(viewport: ^Viewport, width: i32, height: i32) ---
 
@@ -231,7 +238,7 @@ foreign lib {
     GetAspectMode :: proc(viewport: ^Viewport) -> AspectMode ---
 
     /**
-     * @brief Sets the aspect mode, only used with a fixed render size.
+     * @brief Sets the aspect mode, used when the render size and the output rectangle have different shapes.
      */
     SetAspectMode :: proc(viewport: ^Viewport, mode: AspectMode) ---
 
