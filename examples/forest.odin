@@ -75,7 +75,7 @@ main :: proc() {
 
     env.tonemap.mode = .ACES
     env.bloom.mode = .MIX
-    env.bloom.intensity = 0.04
+    env.bloom.intensity = 0.2
     env.ssao.enabled = true
 
     env.volumetricFog.enabled = true

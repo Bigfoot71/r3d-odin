@@ -76,7 +76,7 @@ main :: proc() {
     // --- Settings ---
 
     bloom_mode := r3d.Bloom.MIX
-    bloom_intensity, bloom_threshold, bloom_levels: f32 = 0.06, 0, 0.6
+    bloom_intensity, bloom_radius, bloom_scatter, bloom_threshold: f32 = 0.3, 0.3, 0.5, 0
     dof := true
     focus_distance, focus_scale, max_blur: f32 = 5, 1.5, 16
     auto_exposure := false
@@ -93,11 +93,13 @@ main :: proc() {
         camera := common.orbit_camera_update(&orbit)
         time := f32(rl.GetTime())
 
-        // Bloom: pixels brighter than 'threshold' glow, 'levels' sets how wide
+        // Bloom: pixels brighter than 'threshold' glow, up to 'radius' (a fraction of the image height)
+        // 'scatter' gives more light to the wide glows or to the tight ones
         env.bloom.mode = bloom_mode
         env.bloom.intensity = bloom_intensity
+        env.bloom.radius = bloom_radius
+        env.bloom.scatter = bloom_scatter
         env.bloom.threshold = bloom_threshold
-        env.bloom.levels = bloom_levels
 
         // Depth of field: what is away from the focus distance gets blurred,
         // a smaller 'focusScale' narrows the sharp zone
@@ -145,9 +147,10 @@ main :: proc() {
             common.ui_begin("POST-PROCESSING")
                 common.ui_section("Bloom")
                 common.ui_combo("Mode", &bloom_mode, "Disabled;Mix;Additive;Screen")
-                common.ui_slider("Intensity", &bloom_intensity, 0, 0.3)
+                common.ui_slider("Intensity", &bloom_intensity, 0, 1)
+                common.ui_slider("Radius", &bloom_radius, 0, 1)
+                common.ui_slider("Scatter", &bloom_scatter, 0, 1)
                 common.ui_slider("Threshold", &bloom_threshold, 0, 4)
-                common.ui_slider("Spread", &bloom_levels, 0, 1)
                 common.ui_section("Depth of field")
                 common.ui_toggle("Enabled", &dof)
                 common.ui_slider("Focus distance", &focus_distance, 0.5, 15)

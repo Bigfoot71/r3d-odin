@@ -37,7 +37,7 @@ main :: proc() {
 
     // Bloom makes the brightest pixels bleed into their neighbors, like a camera lens does
     env.bloom.mode = .MIX
-    env.bloom.intensity = 0.04
+    env.bloom.intensity = 0.2
 
     // Volumetric fog: the light scattered by the air becomes visible, as halos and rays.
     // Each light sets its share with 'fogEnergy'

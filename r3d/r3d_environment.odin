@@ -188,11 +188,11 @@ EnvDoF :: struct {
  */
 EnvBloom :: struct {
     mode:          Bloom, ///< How the glow is blended with the scene (default: .DISABLED)
-    levels:        f32,   ///< Spread of the glow [0-1], higher = wider (default: 0.5)
-    intensity:     f32,   ///< Strength of the glow (default: 0.05)
+    intensity:     f32,   ///< Strength of the glow (default: 0.25)
+    radius:        f32,   ///< Reach of the widest glow, as a fraction of the image height (default: 0.25)
+    scatter:       f32,   ///< Share of the light going to the wide glows [0-1], lower = tighter (default: 0.5)
     threshold:     f32,   ///< Brightness from which areas glow (default: 0.0)
     softThreshold: f32,   ///< Smoothness of that threshold [0-1] (default: 0.5)
-    filterRadius:  f32,   ///< Blur radius of the glow (default: 1.0)
 }
 
 /**
@@ -424,11 +424,11 @@ ENV_DOF_BASE :: EnvDoF {
 /** @brief Default bloom settings, disabled. */
 ENV_BLOOM_BASE :: EnvBloom {
     mode          = .DISABLED,
-    levels        = 0.5,
-    intensity     = 0.05,
+    intensity     = 0.25,
+    radius        = 0.25,
+    scatter       = 0.5,
     threshold     = 0.0,
     softThreshold = 0.5,
-    filterRadius  = 1.0,
 }
 
 /** @brief Default auto exposure settings, disabled. */

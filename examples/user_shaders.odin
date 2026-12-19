@@ -27,7 +27,7 @@ main :: proc() {
     r3d.SetAntiAliasingMode(nil, .FXAA)
     env.tonemap.mode = .ACES
     env.bloom.mode = .MIX
-    env.bloom.intensity = 0.03
+    env.bloom.intensity = 0.15
 
     // --- Sky shader ---
     // The sky shader fills a cubemap, then used like any other sky.

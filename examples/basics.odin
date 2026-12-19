@@ -43,7 +43,7 @@ main :: proc() {
     // and the brightest parts glow a little (bloom)
     env.tonemap.mode = .AGX
     env.bloom.mode = .MIX
-    env.bloom.intensity = 0.03
+    env.bloom.intensity = 0.15
 
     orbit := common.Orbit_Camera{distance = 3.2, yaw = 30, pitch = 10, auto_speed = 8}
 
