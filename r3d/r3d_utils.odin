@@ -119,6 +119,24 @@ foreign lib {
     GetBufferDepth :: proc(viewport: ^Viewport) -> rl.Texture2D ---
 
     /**
+     * @brief Retrieves the buffer containing the motion of each pixel since the previous frame.
+     *
+     * This texture is an RG16F texture containing the motion in screen UV,
+     * the position of a pixel on the previous frame is its UV minus its velocity.
+     * It is rendered with TAA, or when enabled with SetVelocityEnabled().
+     *
+     * @note Only opaque surfaces write it, the other pixels hold 65504 and only move
+     *       with the camera, their motion can be found from their depth and the camera matrices.
+     * @note The texture has the size of the viewport capacity, only the part
+     *       matching the last render size is valid.
+     * @note The format field is set to R32, raylib has no RG16F format.
+     *
+     * @param viewport Viewport to get the buffer from, nil for the default one.
+     * @return The velocity buffer texture, with an id of 0 if the last render did not produce it.
+     */
+    GetBufferVelocity :: proc(viewport: ^Viewport) -> rl.Texture2D ---
+
+    /**
      * @brief Retrieves the view matrix.
      *
      * This matrix represents the camera's transformation from world space to view space.

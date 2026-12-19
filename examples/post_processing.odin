@@ -119,6 +119,7 @@ main :: proc() {
 
         // Viewport settings (nil is the default viewport)
         // Rendering fewer pixels than the window has, then upscaling them, is faster but a bit blurrier
+        // TAA blends the frames over time, with 'Nearest' it also upscales them itself (temporal upscaling)
         r3d.SetAntiAliasingMode(nil, aa_mode)
         r3d.SetRenderSize(nil, i32(f32(rl.GetRenderWidth()) * render_scale), i32(f32(rl.GetRenderHeight()) * render_scale))
         r3d.SetUpscaleMode(nil, upscale)
@@ -135,6 +136,8 @@ main :: proc() {
                 }
 
                 r3d.DrawMesh(floor, floor_mat, {0, -1, 0}, 1)
+                // The helmet moves by itself: a motion key lets the TAA follow it instead of smearing it
+                r3d.SetMotionKey(u64(uintptr(&helmet)))
                 r3d.DrawModelEx(helmet, {0, 0.1 * math.sin(time), 0}, rl.QuaternionFromAxisAngle({0, 1, 0}, 0.3 * time), {1, 1, 1})
 
             r3d.End()
@@ -158,9 +161,10 @@ main :: proc() {
                 common.ui_slider("Contrast", &contrast, 0.5, 1.5)
                 common.ui_slider("Saturation", &saturation, 0, 2)
                 common.ui_section("Output")
-                common.ui_combo("Anti-aliasing", &aa_mode, "None;FXAA;SMAA")
+                common.ui_combo("Anti-aliasing", &aa_mode, "None;FXAA;SMAA;TAA")
                 common.ui_slider("Render scale", &render_scale, 0.25, 1)
                 common.ui_combo("Upscale", &upscale, "Nearest;Linear;Bicubic;FSR")
+                common.ui_text("With TAA, Nearest is a temporal upscaling")
             common.ui_end()
 
         rl.EndDrawing()

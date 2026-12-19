@@ -31,6 +31,7 @@ AntiAliasingMode :: enum u32 {
     NONE = 0, ///< No anti-aliasing. Best performance, visible jagged edges.
     FXAA = 1, ///< Fast Approximate AA. Smooths edges efficiently but may appear blurry.
     SMAA = 2, ///< Subpixel Morphological AA. Sharper than FXAA, moderate performance cost.
+    TAA  = 3, ///< Temporal AA. Accumulates jittered frames, smooths edges and shading aliasing, can ghost on fast motion. Upscales itself with UpscaleMode.NEAREST.
 }
 
 /**
@@ -38,6 +39,8 @@ AntiAliasingMode :: enum u32 {
  *
  * Presets adjust internal algorithm parameters (e.g. edge detection,
  * search steps, thresholds). Higher presets increase quality and GPU cost.
+ *
+ * @note Presets have no effect on the TAA.
  */
 AntiAliasingPreset :: enum u32 {
     LOW    = 0, ///< Performance-oriented preset with reduced quality.
@@ -61,12 +64,15 @@ AspectMode :: enum u32 {
  * @brief Upscaling/filtering methods for rendering output.
  *
  * Applied when the render size is smaller than the output rectangle.
+ *
+ * @note With the TAA, NEAREST is replaced by a temporal upscaling, the TAA accumulates
+ *       at the output size and recovers its details. The other modes upscale after the TAA.
  */
 UpscaleMode :: enum u32 {
-    NEAREST = 0, ///< Nearest-neighbor upscaling: very fast, but produces blocky pixels.
+    NEAREST = 0, ///< Nearest-neighbor upscaling: very fast, but produces blocky pixels. Temporal upscaling with the TAA.
     LINEAR  = 1, ///< Bilinear upscaling: very fast, smoother than nearest, but can appear blurry.
     BICUBIC = 2, ///< Bicubic upscaling: slower, smoother, and less blurry than linear.
-    FSR     = 3, ///< AMD FSR 1 (EASU + RCAS): edge adaptive and sharpened, the most expensive.
+    FSR     = 3, ///< AMD FSR 1 (EASU + RCAS): edge adaptive and sharpened.
 }
 
 /**
@@ -143,6 +149,7 @@ ViewportSettings :: struct {
     antiAliasingMode:   AntiAliasingMode,   ///< Anti-aliasing mode (default: NONE)
     antiAliasingPreset: AntiAliasingPreset, ///< Anti-aliasing quality preset (default: MEDIUM)
     outputMode:         OutputMode,         ///< Buffer presented by R3D_End() (default: SCENE)
+    velocity:           bool,               ///< Renders the velocity buffer even without temporal effect (default: false)
 }
 
 VIEWPORT_SETTINGS_BASE :: ViewportSettings {
@@ -154,6 +161,7 @@ VIEWPORT_SETTINGS_BASE :: ViewportSettings {
     antiAliasingMode   = .NONE,
     antiAliasingPreset = .MEDIUM,
     outputMode         = .SCENE,
+    velocity           = false,
 }
 
 @(default_calling_convention="c", link_prefix="R3D_")
@@ -273,4 +281,22 @@ foreign lib {
      * Nothing is presented if the requested buffer has not been rendered.
      */
     SetOutputMode :: proc(viewport: ^Viewport, mode: OutputMode) ---
+
+    /**
+     * @brief Tells if the velocity buffer is requested without temporal effect.
+     */
+    IsVelocityEnabled :: proc(viewport: ^Viewport) -> bool ---
+
+    /**
+     * @brief Renders the velocity buffer even without temporal effect.
+     *
+     * The velocity is the motion of each pixel since the previous frame, readable by the screen
+     * shaders (e.g. for a motion blur) and with GetBufferVelocity().
+     * The TAA always renders it, this setting is only needed without it.
+     *
+     * It costs an extra target written by the opaque surfaces, and keeps the previous state
+     * of the skinned meshes, instance buffers and objects identified with SetMotionKey().
+     * Disabled by default.
+     */
+    SetVelocityEnabled :: proc(viewport: ^Viewport, enabled: bool) ---
 }
