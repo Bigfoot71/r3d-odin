@@ -78,6 +78,25 @@ foreign lib {
     End :: proc() ---
 
     /**
+     * @brief Begins the capture of probes outside of a frame, to bake static ones in advance.
+     *
+     * Submit the lights and draw calls to capture between R3D_BeginProbes() and R3D_EndProbes(),
+     * then push the probes with ProbeUpdate.NONE to use them in a frame.
+     *
+     * @note Directional shadows are rendered around each probe, within the range of the light.
+     *
+     * @param env Environment to capture (background, ambient and fog), nil for the default viewport's one.
+     * @param probes Probes to capture, they also light each other.
+     * @param count Number of probes.
+     */
+    BeginProbes :: proc(env: ^Environment, probes: [^]Probe, count: i32) ---
+
+    /**
+     * @brief Captures the probes given to R3D_BeginProbes().
+     */
+    EndProbes :: proc() ---
+
+    /**
      * @brief Begins a cluster of draw calls.
      *
      * All draw calls submitted until the matching R3D_EndCluster() are first
@@ -115,11 +134,9 @@ foreign lib {
      * The light is submitted for rendering during R3D_End(), and must be pushed
      * again on every frame between R3D_Begin() and R3D_End() to remain visible.
      *
-     * The shadow map is re-rendered whenever updateShadow is true, or when it has never
-     * been rendered before (so static lights can safely pass false from the start and
-     * still get valid shadows). This happens even if the light is currently off-screen,
-     * so you can safely ignore visibility when driving updateShadow, or factor it in
-     * yourself if you want to defer updates for off-screen lights.
+     * The shadow map is rendered again when updateShadow is true, and the first time it is pushed,
+     * so static lights can always pass false. If the light is out of view, the update waits
+     * until it is visible again (except for directional lights), so there is no need to check it.
      *
      * @param light The light data to submit (see R3D_Light).
      * @param map The shadow map to associate with this light for this frame.
@@ -129,22 +146,20 @@ foreign lib {
     PushLightEx :: proc(light: Light, _map: ShadowMap, updateShadow: bool) ---
 
     /**
-     * @brief Queues a probe to be rendered for the current frame.
+     * @brief Queues a probe to light the current frame.
      *
-     * The probe is submitted for rendering during R3D_End(), and must be pushed
-     * again on every frame between R3D_Begin() and R3D_End() to remain active.
+     * Must be pushed again on every frame between R3D_Begin() and R3D_End() to remain active.
      *
-     * The probe is re-captured whenever updateProbe is true, or when it has never been
-     * captured before (so static probes can safely pass false from the start and still
-     * get valid data). This happens even if the probe is currently off-screen, so you
-     * can safely ignore visibility when driving updateProbe, or factor it in yourself
-     * if you want to defer updates for off-screen probes.
+     * The requested update is done even if the probe is off-screen. The other probes pushed in
+     * the frame light the capture, as long as they have already been captured themselves.
+     *
+     * Static probes can also be captured in advance, see R3D_BeginProbes().
      *
      * @param probe The probe data to submit (see R3D_Probe).
-     * @param updateProbe Whether the probe's capture should be re-rendered this frame.
-     *                    If false, the previously captured content is reused instead.
+     * @param update How its capture is updated. With ProbeUpdate.NONE a static probe is
+     *               captured once, when it is pushed for the first time.
      */
-    PushProbe :: proc(probe: Probe, updateProbe: bool) ---
+    PushProbe :: proc(probe: Probe, update: ProbeUpdate) ---
 
     /**
      * @brief Identifies the object of the next draw command, for its motion.

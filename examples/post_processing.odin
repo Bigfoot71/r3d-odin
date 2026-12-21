@@ -69,9 +69,9 @@ main :: proc() {
     spot := r3d.CreateSpotLight({0, 6, 2}, {0, -6, -2}, 15, {255, 235, 210, 255}, 8)
     spot.outerCutOff = 25
     spot.innerCutOff = 15
-    spot_shadow := r3d.LoadShadowMap(.SPOT)
+    spot_shadow := r3d.LoadShadowMap(.SPOT, 2048)
     defer r3d.UnloadShadowMap(spot_shadow)
-    spot_shadow.softness = 3
+    spot_shadow.softness = 0.02
 
     // --- Settings ---
 

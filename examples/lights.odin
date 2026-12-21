@@ -97,14 +97,14 @@ main :: proc() {
     // --- Lights with shadows ---
 
     moon := r3d.CreateDirLight({0.4, -1, 0.3}, {120, 140, 200, 255}, 0.3)
-    moon_shadow := r3d.LoadShadowMap(.DIR)
+    moon_shadow := r3d.LoadShadowMap(.DIR, 4096)
     defer r3d.UnloadShadowMap(moon_shadow)
 
     spot := r3d.CreateSpotLight({0, 12, 0}, {0, -1, 0}, 40, {255, 230, 190, 255}, 6)
     spot.outerCutOff = 18 // Cone angle, in degrees
     spot.innerCutOff = 12 // Full intensity inside this angle, fading to the outer one
     spot.fogEnergy = 2
-    spot_shadow := r3d.LoadShadowMap(.SPOT)
+    spot_shadow := r3d.LoadShadowMap(.SPOT, 2048)
     defer r3d.UnloadShadowMap(spot_shadow)
 
     // --- Settings ---
@@ -115,7 +115,7 @@ main :: proc() {
     animate := true
     moon_on := true
     spot_on := true
-    softness: f32 = 2
+    softness: f32 = 0.05
     fog := true
     fog_density: f32 = 0.02
     time: f32 = 0
@@ -179,7 +179,7 @@ main :: proc() {
                 common.ui_section("Shadow casters")
                 common.ui_toggle("Moon (directional)", &moon_on)
                 common.ui_toggle("Searchlight (spot)", &spot_on)
-                common.ui_slider("Shadow softness", &softness, 0, 8)
+                common.ui_slider("Shadow softness", &softness, 0, 0.3)
                 common.ui_section("Volumetric fog")
                 common.ui_toggle("Enabled", &fog)
                 common.ui_slider("Density", &fog_density, 0, 0.1)

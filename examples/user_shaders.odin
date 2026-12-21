@@ -43,7 +43,7 @@ main :: proc() {
     env.ambient._map = ambient
 
     sun := r3d.CreateDirLight({0, -1, 0}, rl.WHITE, 3)
-    sun_shadow := r3d.LoadShadowMap(.DIR)
+    sun_shadow := r3d.LoadShadowMap(.DIR, 4096)
     defer r3d.UnloadShadowMap(sun_shadow)
 
     // --- Island ---

@@ -92,7 +92,7 @@ main :: proc() {
     scene: Scene
 
     scene.sun = r3d.CreateDirLight({-1, -2, -0.5}, rl.WHITE, 2.5)
-    scene.sun_shadow = r3d.LoadShadowMap(.DIR)
+    scene.sun_shadow = r3d.LoadShadowMap(.DIR, 4096)
     defer r3d.UnloadShadowMap(scene.sun_shadow)
 
     scene.ground = r3d.GenMeshPlane(1000, 1000, 1, 1)

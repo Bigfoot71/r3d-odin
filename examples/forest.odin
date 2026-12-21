@@ -88,9 +88,9 @@ main :: proc() {
     // A strong light over a dark ambient gives the contrast of a moonlit night
     moon := r3d.CreateDirLight(sky_params.sunDirection, {170, 190, 255, 255}, 2.5)
     moon.fogEnergy = 3
-    moon_shadow := r3d.LoadShadowMap(.DIR)
+    moon_shadow := r3d.LoadShadowMap(.DIR, 4096)
     defer r3d.UnloadShadowMap(moon_shadow)
-    moon_shadow.softness = 0.6
+    moon_shadow.softness = 0.015
 
     // --- Terrain built from a noise image used as a height map ---
 

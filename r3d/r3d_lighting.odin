@@ -56,11 +56,12 @@ Light :: struct {
  * @brief Represents an allocated shadow map for a light.
  */
 ShadowMap :: struct {
-    handle:    u32,       ///< Internal shadow map handle (don't touch)
-    softness:  f32,       ///< Softness factor for penumbra
-    opacity:   f32,       ///< Shadow opacity factor
-    depthBias: f32,       ///< Constant depth bias, in world units for spot and omni lights
-    slopeBias: f32,       ///< Slope-scaled depth bias, in world units for spot and omni lights
+    handle:    u32,       ///< Internal shadow map handle (read only)
+    size:      i32,       ///< Size of the map in pixels, per face for omni lights (read only)
+    softness:  f32,       ///< Blur radius of the shadow edges, in world units (default: 0.03)
+    opacity:   f32,       ///< Shadow opacity factor (default: 1.0)
+    depthBias: f32,       ///< Constant depth bias, in world units
+    slopeBias: f32,       ///< Depth bias added on surfaces at grazing angles to the light, in world units
     cullMask:  Layer,     ///< Layers considered when culling shadow casters for this map
     type:      LightType, ///< Light type this shadow map was allocated for
 }
@@ -83,24 +84,25 @@ foreign lib {
     CreateOmniLight :: proc(pos: rl.Vector3, range: f32, color: rl.Color, energy: f32) -> Light ---
 
     /**
-     * @brief Allocates a shadow map layer for a given light type.
+     * @brief Loads a shadow map for a type of light.
      *
-     * The shadow map resolution is fixed per light type and configured via
-     * R3D_HINT_SHADOW_DIR_SIZE, R3D_HINT_SHADOW_SPOT_SIZE and R3D_HINT_SHADOW_OMNI_SIZE
-     * before R3D is initialized.
+     * Shadow maps share texture pages, see R3D_HINT_SHADOW_PAGE_SIZE. Good starting points are
+     * 4096 for directional lights, 2048 for spots, and 1024 for omni lights which use six faces.
      *
-     * @param type The light type this shadow map will be used with (must match
-     *             the type of the light it is later passed to via R3D_PushLight()).
+     * @param type Type of the lights it will be pushed with, see R3D_PushLightEx().
+     * @param size Size in pixels, per face for omni lights. Rounded up to a power of two.
+     * @return An invalid shadow map on failure (size not in the range of a page, or no more room),
+     *         see R3D_IsShadowMapValid().
      */
-    LoadShadowMap :: proc(type: LightType) -> ShadowMap ---
+    LoadShadowMap :: proc(type: LightType, size: i32) -> ShadowMap ---
 
     /**
-     * @brief Releases a shadow map, freeing its layer for reuse.
+     * @brief Unloads a shadow map.
      */
     UnloadShadowMap :: proc(shadowMap: ShadowMap) ---
 
     /**
-     * @brief Returns whether the shadow map has a valid allocated layer.
+     * @brief Returns whether the shadow map is loaded.
      */
     IsShadowMapValid :: proc(shadowMap: ShadowMap) -> bool ---
 

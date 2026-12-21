@@ -45,7 +45,7 @@ main :: proc() {
     env.ssao.enabled = true
 
     sun := r3d.CreateDirLight({-1, -1.5, -0.7}, rl.WHITE, 2.5)
-    sun_shadow := r3d.LoadShadowMap(.DIR)
+    sun_shadow := r3d.LoadShadowMap(.DIR, 4096)
     defer r3d.UnloadShadowMap(sun_shadow)
 
     // --- Level: a ground, some boxes and a slope ---

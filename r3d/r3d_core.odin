@@ -18,22 +18,16 @@ import rl "vendor:raylib"
  * @note Some hints may be clamped internally, accordingly to hardware limits.
  */
 Hint :: enum u32 {
-    MESH_VERTEX_BUFFER_CAPACITY   = 0,  ///< Initial vertex capacity of the global VBO. Default: 65'536
-    MESH_INDEX_BUFFER_CAPACITY    = 1,  ///< Initial index capacity of the global EBO. Default: 131'072
-    MESH_STREAMING_CAPACITY       = 2,  ///< Initial capacity for tracking freed mesh slots, relevant only for meshes loaded/unloaded at runtime. Default: 128
-    DRAW_CALL_CAPACITY            = 3,  ///< Initial capacity of the CPU-side draw call list. Default: 1024
-    PROBE_ILLUMINATION_MAX_ACTIVE = 4,  ///< Max illumination probes rendered simultaneously. Default: 32
-    PROBE_REFLECTION_MAX_ACTIVE   = 5,  ///< Max reflection probes rendered simultaneously. Default: 8
-    SHADOW_DIR_SIZE               = 6,  ///< Directional light shadow map size (px). Default: 4096
-    SHADOW_SPOT_SIZE              = 7,  ///< Spot light shadow map size (px). Default: 2048
-    SHADOW_OMNI_SIZE              = 8,  ///< Omni light shadow map size (px). Default: 2048
-    IBL_IRRADIANCE_SIZE           = 9,  ///< Irradiance cubemap face size, shared by ambient IBL and probes (px). Default: 32
-    IBL_PREFILTER_SIZE            = 10, ///< Prefiltered cubemap face size, shared by ambient IBL and probes (px). Default: 128
-    IBL_IRRADIANCE_QUALITY        = 11, ///< Face size of the source level integrated into irradiance maps, ambient IBL and probes (px). Cost grows with its square. Default: 16
-    IBL_PREFILTER_SAMPLES         = 12, ///< Samples per texel when generating prefiltered maps, ambient IBL and probes. Default: 64
-    DEFAULT_VIEWPORT_WIDTH        = 13, ///< Capacity width of the default viewport (px), 0 = largest monitor. Default: 0
-    DEFAULT_VIEWPORT_HEIGHT       = 14, ///< Capacity height of the default viewport (px), 0 = largest monitor. Default: 0
-    COUNT                         = 15, ///< Sentinel, not a valid hint
+    MESH_VERTEX_BUFFER_CAPACITY = 0,  ///< Initial vertex capacity of the global VBO. Default: 65'536
+    MESH_INDEX_BUFFER_CAPACITY  = 1,  ///< Initial index capacity of the global EBO. Default: 131'072
+    MESH_STREAMING_CAPACITY     = 2,  ///< Initial capacity for tracking freed mesh slots, relevant only for meshes loaded/unloaded at runtime. Default: 128
+    DRAW_CALL_CAPACITY          = 3,  ///< Initial capacity of the CPU-side draw call list. Default: 1024
+    SHADOW_PAGE_SIZE            = 4,  ///< Size of the texture pages shared by the shadow maps, which is also their maximum size (px). Rounded up to a power of two. Default: 4096
+    IBL_PREFILTER_SIZE          = 5,  ///< Prefiltered cubemap face size, shared by ambient IBL and probes (px). Default: 128
+    IBL_PREFILTER_SAMPLES       = 6,  ///< Samples per texel when generating prefiltered maps, ambient IBL and probes. Default: 64
+    DEFAULT_VIEWPORT_WIDTH      = 7,  ///< Capacity width of the default viewport (px), 0 = largest monitor. Default: 0
+    DEFAULT_VIEWPORT_HEIGHT     = 8,  ///< Capacity height of the default viewport (px), 0 = largest monitor. Default: 0
+    COUNT                       = 9,  ///< Sentinel, not a valid hint
 }
 
 @(default_calling_convention="c", link_prefix="R3D_")

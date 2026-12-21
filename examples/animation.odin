@@ -71,9 +71,9 @@ main :: proc() {
     env.ssao.enabled = true
 
     light := r3d.CreateDirLight({-1, -2, -1}, rl.WHITE, 2.5)
-    shadow := r3d.LoadShadowMap(.DIR)
+    shadow := r3d.LoadShadowMap(.DIR, 4096)
     defer r3d.UnloadShadowMap(shadow)
-    shadow.softness = 2
+    shadow.softness = 0.05
 
     floor := r3d.GenMeshPlane(100, 100, 1, 1)
     defer r3d.UnloadMesh(floor)
